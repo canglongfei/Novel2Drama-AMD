@@ -1,0 +1,31 @@
+{
+  "project": "demo_novel",
+  "character_ref": "hero.png,hero2.png",
+  "style": "cinematic Chinese period drama, hanfu costumes, ancient architecture, natural skin texture, soft window light, 35mm film, shallow depth of field",
+  "shots": [
+    {
+      "id": "001",
+      "duration": 5,
+      "seed": 100,
+      "prompt": "<Picture 1> is the female lead: a 22-year-old Chinese woman with long black hair, wearing a pale blue silk hanfu with silver embroidery. She stands in a rainy courtyard at night, turns her head toward the camera, eyes full of doubt. Slow push-in, rain streaks visible, lantern light flickers on her face.",
+      "dialogue": "这封信……是谁送来的？",
+      "narration": "深夜，一封没有署名的信送进了沈府后院。"
+    },
+    {
+      "id": "002",
+      "duration": 5,
+      "seed": 101,
+      "prompt": "<Picture 1> is the female lead, same face, same pale blue silk hanfu with silver embroidery. Close-up: she unfolds a wet letter under a red lantern, fingers trembling, rain dripping from her sleeve. Cut to her eyes widening in shock.",
+      "dialogue": "不可能，他明明已经死了三年。",
+      "narration": "信上的字迹，让她瞬间想起了那个死去三年的男人。"
+    },
+    {
+      "id": "003",
+      "duration": 5,
+      "seed": 102,
+      "prompt": "<Picture 2> is the male lead: a 26-year-old Chinese man with short black hair, wearing a black embroidered robe. He steps out from the shadows of the mansion corridor, holding an oil-paper umbrella, rain dripping from its edge, staring straight at the camera. Low-angle shot, lantern glow behind him.",
+      "dialogue": "站住！把信还给我！",
+      "narration": "雨幕深处，一个本该死去的人缓缓走了出来。"
+    }
+  ]
+}

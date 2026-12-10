@@ -1,2 +1,28 @@
-# Novel2Drama-AMD
-An Automated Pipeline for Novel-to-Short-Drama generation with optimized AMD 7900XT support.
+> ⚠️ **严正声明**：
+> 本项目完全免费开源，严禁任何人将本项目代码打包进行商业售卖！如需商业授权或代部署服务，请认准原作者 **B站：弑神者十香，github：canglongfei**。
+
+# 小说转短剧全自动流水线 (AMD 7900XT 专属优化版)
+
+优化与整合：B站：弑神者十香，github：canglongfei
+
+本项目是一套面向 AMD 7900XT 显存环境优化的「小说转短剧」全自动流水线，覆盖从小说文本到参考图生成、批量镜头视频生成、自动配音、字幕拼接与成片输出的完整流程，开箱即用、无需手敲命令。
+
+## 快速开始
+
+1. 将本目录放到你的工作目录（默认路径与各步骤细节见 [README_中文.md](README_中文.md)）。
+2. 双击 `启动流水线.bat`，在弹出的小窗口里按三个按钮依次完成：**导入/生成参考图 → 选择 `shots.json` 批量生成视频 → 拼接成片并生成字幕**。
+3. 窗口会显示实时日志，跑完自动打开输出目录。
+
+## 完整中文文档
+
+分镜 JSON 编写、节点配置、自动配音、人脸保护、超分锐化、过热保护等详细说明，请查看 [README_中文.md](README_中文.md)。
+
+## 开源许可
+
+本项目基于 MIT License 开源，详见 [LICENSE](LICENSE)。
+
+---
+
+作者：**B站：弑神者十香，github：canglongfei**
+
+GitHub：https://github.com/canglongfei/Novel2Drama-AMD

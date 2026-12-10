@@ -1,0 +1,91 @@
+{
+  "comfy_url": "http://127.0.0.1:8188",
+  "comfy_root": "G:/ComfyUI/ai/ComfyUI",
+  "character_ref": "refs/hero.png",
+  "models": {
+    "diffusion": "MiniMax-H3-Ref2VA-int8_convrot.safetensors",
+    "clip": "qwen3-vl-32b-int8_convrot.safetensors",
+    "video_vae": "MiniMax-H3-video_vae.safetensors",
+    "audio_vae": "MiniMax-H3-audio_vae.safetensors",
+    "lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors",
+    "checkpoint_2d": "realvisxlV50_v50LightningBakedvae_full_fp16.safetensors"
+  },
+  "generation": {
+    "width": 768,
+    "height": 512,
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler": "euler",
+    "scheduler": "simple",
+    "fps": 24,
+    "lora_strength": 1.0,
+    "ref_image_size": "match",
+    "face_guard": true,
+    "rdna3fa": true,
+    "sla": {
+      "enabled": false,
+      "sparsity_ratio": 0.85,
+      "block_size": "64",
+      "min_seq_len": 8192,
+      "dense_last_steps": 0,
+      "dense_backend": "auto"
+    }
+  },
+  "paths": {
+    "refs": "G:/ComfyUI/ai/pipeline/refs",
+    "output": "G:/ComfyUI/ai/ComfyUI/output/novel",
+    "logs": "G:/ComfyUI/ai/pipeline/logs"
+  },
+  "llm": {
+    "endpoints": ["http://127.0.0.1:1234/v1", "http://127.0.0.1:11434/v1"],
+    "model": "",
+    "temperature": 0.4,
+    "max_chars_per_call": 6000
+  },
+  "tts": {
+    "engine": "edge",
+    "voice": "aisjinger",
+    "narrator_voice": "aisjiuxu",
+    "female_voice": "aisjinger",
+    "bg_volume": 0.3,
+    "tts_volume": 1.0,
+    "duck": true,
+    "loudnorm": -16,
+    "sharpen": true,
+    "unsharp": "5:5:0.5:5:5:0.0",
+    "max_atempo": 1.35,
+    "gap_sentence": 0.18,
+    "gap_period": 0.26,
+    "pause_ellipsis": 0.45,
+    "pause_dash": 0.35,
+    "gap_lead": 0.15,
+    "female_names": ["小雨", "宁光"],
+    "xfyun": {
+      "app_id": "YOUR_APP_ID_HERE",
+      "api_key": "YOUR_API_KEY_HERE",
+      "api_secret": "YOUR_API_SECRET_HERE",
+      "api_password": "YOUR_API_PASSWORD_HERE",
+      "api": "v2",
+      "speed": 50,
+      "narrator_speed": 46,
+      "volume": 52,
+      "pitch": 50,
+      "jitter": 0.3
+    },
+    "edge": {
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "narrator_voice": "zh-CN-YunjianNeural",
+      "female_voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "+10%",
+      "narrator_rate": "+0%"
+    }
+  },
+  "guard": {
+    "enabled": true,
+    "probe": "G:/ComfyUI/ai/TempGuard/lib/TempProbe.exe",
+    "pause_temp": 88,
+    "resume_temp": 75,
+    "shot_timeout_sec": 1500,
+    "poll_sec": 5
+  }
+}
