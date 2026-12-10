@@ -1,3 +1,5 @@
+<img width="995" height="964" alt="3af31eb5-49c3-4154-b911-6c6d95bccd88" src="https://github.com/user-attachments/assets/66010d06-080b-412c-a1fb-adf87d85c42b" />
+
 > ⚠️ **严正声明**：
 > 本项目完全免费开源，严禁任何人将本项目代码打包进行商业售卖！如需商业授权或代部署服务，请认准原作者 **B站：弑神者十香，github：canglongfei**。
 
@@ -42,4 +44,5 @@ GitHub：https://github.com/canglongfei/Novel2Drama-AMD
 - 如果你在配置中遇到问题，或者想探讨 **红果短剧变现**，欢迎在 Issues 中提问。
 - *(注：如果需要我独家调优的高级 ComfyUI 工作流，或提供保姆级代部署/陪跑服务，请通过 B站私信联系我。)*
 
----
+
+
