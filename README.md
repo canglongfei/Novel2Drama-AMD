@@ -48,3 +48,54 @@ GitHub：https://github.com/canglongfei/Novel2Drama-AMD
 由于本项目使用 PowerShell 和 Python 深度控制系统，且包含后台温控和 API 调用，火绒、360 等杀毒软件大概率会误报。
 本代码完全开源（可自行审查），纯本地运行，不收集任何隐私。如果被拦截，请将该文件夹添加至杀毒软件的白名单/信任区，或暂时关闭杀毒软件即可正常使用。
 
+**Solemn Statement:** This project is completely free and open-source. Packaging this project's code for commercial sale is strictly prohibited! If you require commercial licensing or paid deployment services, please only contact the original author: Bilibili — 弑神者十香 (Slayer-of-Gods Shixiang), GitHub — canglongfei.
+
+---
+
+# Novel-to-Short-Drama Fully Automated Pipeline (Exclusive Optimization for AMD 7900XT)
+
+Optimized & integrated by: Bilibili — 弑神者十香, GitHub — canglongfei
+
+This project is a "novel-to-short-drama" fully automated pipeline optimized specifically for AMD 7900XT-class VRAM environments. It covers the complete workflow from novel text to reference image generation, batch shot video generation, automatic voice-over (dubbing), subtitle merging, and final output — ready out of the box, with no manual command-line work required.
+
+## Quick Start
+
+1. Place this directory into your working directory (for default paths and details on each step, see `README_中文.md`).
+2. Double-click **启动流水线.bat** (`Launch Pipeline.bat`), then complete three steps in order using the buttons that pop up: Import/Generate reference images → Select `shots.json` for batch video generation → Merge into final cut and generate subtitles.
+3. The window displays real-time logs; once finished, it automatically opens the output directory.
+
+## Full Chinese Documentation
+
+For detailed instructions on writing shot JSON files, node configuration, automatic dubbing, face protection, super-resolution/sharpening, overheat protection, etc., please see `README_中文.md`.
+
+## Open Source License
+
+This project is open-sourced under the **MIT License**. See `LICENSE` for details.
+Author: Bilibili — 弑神者十香, GitHub — canglongfei
+GitHub: https://github.com/canglongfei/Novel2Drama-AMD
+
+---
+
+## ✨ Core Features
+
+- 🚀 **Full Power Restored on AMD GPUs:** Deep low-level support for SLA (Sparse Linear Attention) acceleration and RDNA3 Flash Attention — measured image generation speeds on the 7900XT series are significantly improved.
+- 🔗 **Fully Automated Pipeline:** One click links novel breakdown, reference image generation, batch shot generation, automatic dubbing, and subtitles together.
+- 🛡️ **Thermal Protection:** Built-in TempGuard hardware monitoring automatically suspends tasks when temperatures get too high, preventing crashes during generation.
+
+## ⚠️ Pitfall Avoidance Guide (Notes)
+
+- **Model Preparation:** Please prepare the model files listed in `config.json` yourself (e.g., MiniMax-H3, Qwen, etc.).
+- **Path Modification:** After downloading, be sure to open `config.json` with Notepad and change the absolute paths inside to your actual ComfyUI paths on your own computer.
+- **API Keys:** For the TTS voice portion (e.g., iFLYTEK/Xunfei), you must fill in your own `APP_ID` and `API_KEY` in `config.json`.
+
+## 💬 Community & Services
+
+If you run into configuration problems, or would like to discuss monetizing via Hongguo Short Dramas, feel free to ask questions in Issues.
+(Note: If you need my exclusive tuned advanced ComfyUI workflows, or a hands-on guided deployment/mentoring service, please contact me via Bilibili private message.)
+
+---
+
+## ⚠️ Antivirus False-Positive Notice
+
+Because this project uses PowerShell and Python for deep system control, and includes background thermal management and API calls, antivirus software such as Huorong (火绒) or 360 will very likely flag it as a false positive.
+This code is fully open-source (you can audit it yourself), runs purely locally, and collects no privacy data whatsoever. If it gets blocked, simply add the folder to your antivirus whitelist/trust zone, or temporarily disable your antivirus software to use it normally.
