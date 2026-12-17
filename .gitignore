@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+refs/
+models/
+logs/
+tts_demo/
+output/
+ui_scale.txt
+license.json
+dist/
+handoff/
+*.mp4
+*.log
