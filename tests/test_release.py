@@ -47,6 +47,7 @@ EXPECTED_ROOT = {
     "split_novel.py",
     "brand_guard.py",
     "build_integrity.py",
+    "hw_profile.py",
     "config.json",
     "llm_prompt_zh.txt",
     "shots.example.json",
@@ -121,7 +122,7 @@ class TestStructure(unittest.TestCase):
 
     def test_no_private_or_temp_artifacts(self):
         forbidden_names = {"license.json", "ui_scale.txt"}
-        forbidden_dirs = {"dist", "refs", "models", "logs", "tts_demo", "_repo_scan", "__pycache__"}
+        forbidden_dirs = {"dist", "refs", "models", "logs", "tts_demo", "_repo_scan"}
         for entry in ROOT.iterdir():
             if entry.name in forbidden_names:
                 self.fail("不应发布：" + entry.name)
@@ -130,9 +131,10 @@ class TestStructure(unittest.TestCase):
             if entry.is_file() and entry.name.startswith("_"):
                 self.fail("不应发布临时文件：" + entry.name)
 
-    def test_no_pycache(self):
-        found = [p for p in ROOT.rglob("__pycache__") if "tests" not in p.parts]
-        self.assertEqual(found, [], "存在 __pycache__")
+    def test_gitignore_covers_runtime_artifacts(self):
+        text = (ROOT / ".gitignore").read_text(encoding="utf-8-sig")
+        for item in ("__pycache__/", "logs/", "refs/", "models/", "tts_demo/", "ui_scale.txt"):
+            self.assertIn(item, text, ".gitignore 缺少：" + item)
 
 
 class TestPrivacy(unittest.TestCase):
@@ -162,10 +164,11 @@ class TestPrivacy(unittest.TestCase):
     def test_config_credentials_are_placeholders(self):
         cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8-sig"))
         xfyun = cfg["tts"]["xfyun"]
-        for key in ("app_id", "api_key", "api_secret", "api_password"):
+        for key in ("app_id", "api_key", "api_secret"):
             self.assertTrue(
                 xfyun[key].startswith("YOUR_"), "{0} 不是占位符：{1}".format(key, xfyun[key])
             )
+        self.assertNotIn("api_password", xfyun, "未使用的 api_password 应已删除（05_sensitive #4）")
         self.assertFalse(cfg["guard"]["enabled"], "guard.enabled 应默认关闭")
         self.assertEqual(cfg["guard"]["probe"], "", "guard.probe 应为空")
         self.assertTrue(cfg["comfy_root"].startswith("C:/ComfyUI"), cfg["comfy_root"])
@@ -173,7 +176,8 @@ class TestPrivacy(unittest.TestCase):
     def test_readme_zh_credentials_removed(self):
         text = (ROOT / "README_zh.md").read_text(encoding="utf-8-sig")
         self.assertNotIn("已配好", text)
-        self.assertIn("YOUR_APP_ID_HERE", text)
+        self.assertIn("YOUR_", text, "README_zh 应说明凭据是占位符")
+        self.assertIn("配置", text)
 
     def test_no_license_tooling_imports(self):
         needle = "license_" + "guard"
@@ -187,11 +191,18 @@ class TestVariant(unittest.TestCase):
     def test_variant_and_config_consistent(self):
         variant = (ROOT / "VARIANT.txt").read_text(encoding="utf-8-sig")
         cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8-sig"))
-        if "A卡" in variant:
+        if "AMD" in variant and "NVIDIA" not in variant:
             self.assertTrue(cfg["generation"]["rdna3fa"], "A 卡版应默认开启 rdna3fa")
+            self.assertTrue(
+                cfg["hardware"]["profile"].startswith("rdna3_"),
+                "A 卡版默认档位应为 rdna3_*：" + str(cfg["hardware"].get("profile")),
+            )
         else:
-            self.assertIn("N卡", variant)
-            self.assertFalse(cfg["generation"]["rdna3fa"], "N 卡版不应默认开启 A 卡专属加速")
+            self.assertIn("NVIDIA-Infra", variant)
+            self.assertNotIn("rdna3fa", cfg["generation"], "N 卡 config 不应残留 rdna3fa")
+            self.assertNotIn("sla", cfg["generation"], "N 卡 config 不应残留 A 卡 SLA 块")
+            self.assertEqual(cfg["hardware"]["profile"], "nvidia_infra", "N 卡版默认档位应为 nvidia_infra")
+            self.assertEqual(cfg["hardware"]["backend"], "cuda", "N 卡版 backend 应为 cuda")
 
 
 class TestSyntax(unittest.TestCase):

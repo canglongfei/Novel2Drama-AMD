@@ -108,11 +108,12 @@ def main():
             new["dialogue"] = ""            # 切碎后台词统一并到旁白，避免一镜两轨
             shots_out.append(new)
 
+    data["_orig_count"] = len(data.get("shots", []))
     data["shots"] = shots_out
     out = Path(a.out) if a.out else src.with_name(src.stem + "_细分镜.json")
     out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"写出 {out}")
-    print(f"  {len(shots_out)} 个镜头（原 {len(data.get('_orig_count', [])) or '—'}）"
+    print(f"  {len(shots_out)} 个镜头（原 {data.get('_orig_count', 0) or '—'}）"
           f"，平均旁白 {sum(len(x['narration']) for x in shots_out) / max(len(shots_out), 1):.1f} 字")
 
     if a.preview:

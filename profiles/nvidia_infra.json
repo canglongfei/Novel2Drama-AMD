@@ -1,0 +1,20 @@
+{
+  "name": "nvidia_infra",
+  "description": "N 卡基础设施档：通用 ComfyUI 调用，不含 AMD 专属加速",
+  "hardware": {
+    "backend": "cuda",
+    "vram_min_gb": 8
+  },
+  "generation": {
+    "rdna3fa": false,
+    "sla": {
+      "enabled": false
+    }
+  },
+  "batch": {
+    "max_batch_5s": 2,
+    "max_batch_short": 5,
+    "max_frames_warn": 180
+  },
+  "status": "基础设施：未做 NVIDIA 性能测试，不承诺帧率/显存；多卡兼容优化只在 A 卡版推进"
+}

@@ -30,7 +30,7 @@ def main():
     try:
         if a.engine == "xfyun":
             sys.path.insert(0, str(HERE))
-            from tts_xfyun import synth_to_file, XfyunError
+            from tts_xfyun import synth_to_file
             x = tts.get("xfyun", {})
             synth_to_file(a.text, a.voice, out,
                           api=x.get("api", "v2"),

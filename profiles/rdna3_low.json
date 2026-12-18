@@ -1,0 +1,20 @@
+{
+  "name": "rdna3_low",
+  "description": "RDNA3 低显存档（7900 GRE 16G / 7800XT / 7700XT / 7600 等 ≤16G）：关 FA/SLA、缩批次；只做安全降级",
+  "hardware": {
+    "backend": "rocm",
+    "vram_min_gb": 8
+  },
+  "generation": {
+    "rdna3fa": false,
+    "sla": {
+      "enabled": false
+    }
+  },
+  "batch": {
+    "max_batch_5s": 1,
+    "max_batch_short": 2,
+    "max_frames_warn": 120
+  },
+  "status": "未实机验证；低显存只保证安全降级，不承诺性能，8G 卡不推荐生产"
+}

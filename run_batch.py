@@ -569,6 +569,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shots", default="shots.example.json")
     ap.add_argument("--config", default="config.json")
+    ap.add_argument("--profile", default="",
+                    help="硬件档位：rdna3_high|rdna3_mid|rdna3_low|nvidia_infra（默认读 config.hardware.profile）")
     ap.add_argument("--start", type=int, default=1)
     ap.add_argument("--end", type=int, default=0, help="0 = all")
     ap.add_argument("--dry-run", action="store_true")
@@ -599,6 +601,15 @@ def main():
     if not cfg_path.is_absolute():
         cfg_path = HERE / cfg_path
     config = json.load(open(cfg_path, encoding="utf-8-sig"))
+    prof_name = args.profile or (config.get("hardware") or {}).get("profile")
+    if prof_name:
+        try:
+            import hw_profile
+            prof = hw_profile.apply_profile(config, prof_name)
+            print("硬件档位：{0} — {1}".format(prof_name, prof.get("description", "")), flush=True)
+        except Exception as exc:
+            print("【硬件档位】加载失败：{0}".format(exc), file=sys.stderr, flush=True)
+            return 2
     gen = config.setdefault("generation", {})
     if args.width:
         gen["width"] = args.width
@@ -648,7 +659,10 @@ def main():
     # 批次保护：用户明确要求“只跑 3~5 镜；5s 镜头只跑 2 镜”，禁止再一把梭整片。
     if not args.dry_run and not args.allow_big_batch:
         durs = [float(s.get("duration", 5)) for s in shots]
-        max_batch = 2 if durs and all(d >= 4.5 for d in durs) else 5
+        hw = config.get("hardware") or {}
+        max_batch = (int(hw.get("max_batch_5s", 2))
+                     if durs and all(d >= 4.5 for d in durs)
+                     else int(hw.get("max_batch_short", 5)))
         if len(shots) > max_batch:
             print(f"【批次保护】本次 {len(shots)} 镜（时长 {min(durs):.1f}~{max(durs):.1f}s），"
                   f"按规矩最多 {max_batch} 镜/批。先跑 2~5 镜给用户看；"
@@ -695,6 +709,12 @@ def main():
             except Exception:
                 log("警告：RDNA3 Flash Attention 节点未注册，已自动关闭该加速", logf)
                 gen["rdna3fa"] = False
+        if (gen.get("sla") or {}).get("enabled"):
+            try:
+                http_json(url + "/object_info/H3SLAAttentionROCM", timeout=5)
+            except Exception:
+                log("警告：SLA 节点未注册，已自动关闭 SLA 稀疏加速", logf)
+                gen["sla"]["enabled"] = False
     for shot in shots:
         sid = shot["id"]
         dst_dir = Path(config["paths"]["output"]) / project
@@ -723,9 +743,10 @@ def main():
                 f"block={gen['sla'].get('block_size', '64')} dense_last={gen['sla'].get('dense_last_steps', 0)}", logf)
         if gen.get("rdna3fa"):
             log("  RDNA3 Flash Attention 已启用（gfx1100 Triton FA2）", logf)
-        if length > 180:
+        max_frames_warn = int((config.get("hardware") or {}).get("max_frames_warn", 180))
+        if length > max_frames_warn:
             log(f"警告：{sid} 长度 {length} 帧（{length / float(config['generation']['fps']):.1f} 秒），"
-                f"20G 显存下超时风险高（243 帧没有跑完记录，只有排队日志），建议单镜 ≤6 秒", logf)
+                f"超过当前档位告警阈值 {max_frames_warn} 帧，低显存档超时/OOM 风险高，建议单镜 ≤6 秒", logf)
 
         if args.dry_run:
             print(json.dumps(prompt, ensure_ascii=False, indent=2))

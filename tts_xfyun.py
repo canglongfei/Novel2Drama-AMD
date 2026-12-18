@@ -286,7 +286,11 @@ def _ffmpeg() -> str:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        return "ffmpeg"
+        import shutil
+        exe = shutil.which("ffmpeg")
+        if not exe:
+            raise RuntimeError("找不到 ffmpeg：请安装 ffmpeg 并加入 PATH，或 pip install imageio-ffmpeg")
+        return exe
 
 
 def synth_to_file(text: str, voice: str, out_path, **kw) -> str:

@@ -477,6 +477,52 @@ $ChkFa.Checked = $true
 $G2.Controls.Add($ChkFa)
 $Tip.SetToolTip($ChkFa, 'RDNA3 Flash Attention：AMD RDNA3 显卡的加速选项，默认勾选。')
 
+$LblProfile = New-Object System.Windows.Forms.Label
+$LblProfile.Text = '硬件档位'
+$LblProfile.Location = New-Object System.Drawing.Point(690, 160)
+$LblProfile.Size = New-Object System.Drawing.Size(76, 20)
+$LblProfile.AutoSize = $false
+$G2.Controls.Add($LblProfile)
+$Tip.SetToolTip($LblProfile, '硬件分档：rdna3_high/mid/low 为 A 卡档位，nvidia_infra 为 N 卡基础设施。切换会同步 FA/SLA 勾选。')
+
+$CmbProfile = New-Object System.Windows.Forms.ComboBox
+$CmbProfile.Location = New-Object System.Drawing.Point(766, 157)
+$CmbProfile.Size = New-Object System.Drawing.Size(170, 26)
+$CmbProfile.DropDownStyle = 'DropDownList'
+$G2.Controls.Add($CmbProfile)
+$Tip.SetToolTip($CmbProfile, '硬件档位：默认读 config.json 的 hardware.profile；这里只影响本次运行，命令行 > 档位 > config。')
+
+$script:MaxBatch5s = 2
+$script:MaxBatchShort = 5
+$profDir = Join-Path $Root 'profiles'
+$profNames = @()
+if (Test-Path $profDir) { $profNames = @(Get-ChildItem -Path $profDir -Filter '*.json' | Sort-Object Name | ForEach-Object { $_.BaseName }) }
+foreach ($pn in $profNames) { [void]$CmbProfile.Items.Add($pn) }
+$profDefault = ''
+try {
+    $cfgProf = Get-Content (Join-Path $Root 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($cfgProf.hardware -and $cfgProf.hardware.profile) { $profDefault = [string]$cfgProf.hardware.profile }
+} catch { }
+if ($CmbProfile.Items.Count -gt 0) {
+    if ($profDefault -and ($profNames -contains $profDefault)) { $CmbProfile.SelectedItem = $profDefault } else { $CmbProfile.SelectedIndex = 0 }
+}
+function Update-ProfileChecks {
+    try {
+        $name = [string]$CmbProfile.SelectedItem
+        if (-not $name) { return }
+        $pf = Join-Path $Root ('profiles\' + $name + '.json')
+        if (-not (Test-Path $pf)) { return }
+        $pj = Get-Content $pf -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($null -ne $pj.generation.rdna3fa) { $ChkFa.Checked = [bool]$pj.generation.rdna3fa }
+        if ($pj.generation.sla -and $null -ne $pj.generation.sla.enabled) { $ChkSla.Checked = [bool]$pj.generation.sla.enabled }
+        if ($pj.batch -and $null -ne $pj.batch.max_batch_5s) { $script:MaxBatch5s = [int]$pj.batch.max_batch_5s }
+        if ($pj.batch -and $null -ne $pj.batch.max_batch_short) { $script:MaxBatchShort = [int]$pj.batch.max_batch_short }
+    } catch { }
+}
+$CmbProfile.add_SelectedIndexChanged({ Update-ProfileChecks })
+Update-ProfileChecks
+
+
 # ---------------- assemble ----------------
 $G3 = New-Object System.Windows.Forms.GroupBox
 $G3.Text = '④ 拼接 + 字幕 + 自动配音'
@@ -1482,13 +1528,14 @@ $BtnBatch.Add_Click({
     $a = @('run_batch.py', '--shots', $shots) + (Get-QualityArgs)
     if ($ChkOverwrite.Checked) { $a += '--overwrite' }
 if ($ChkChain.Checked) { $a += @('--chain', '--chain-context', '22') }
+    if ($CmbProfile.SelectedItem) { $a += @('--profile', [string]$CmbProfile.SelectedItem) }
     if ($ChkSla.Checked) { $a += @('--sla', '0.85') }
     if ($ChkFa.Checked) { $a += @('--rdna3fa') }
     if ($script:BatchTotal -gt 0) {
-        $cap = 2
+        $cap = $script:MaxBatch5s
         if ($j -and $j.shots) {
             $durs = @($j.shots | ForEach-Object { [double]$_.duration })
-            if ($durs.Count -gt 0 -and (($durs | Measure-Object -Minimum).Minimum -lt 4.5)) { $cap = 5 }
+            if ($durs.Count -gt 0 -and (($durs | Measure-Object -Minimum).Minimum -lt 4.5)) { $cap = $script:MaxBatchShort }
         }
         if ($script:BatchTotal -gt $cap) {
             $ans = [System.Windows.Forms.MessageBox]::Show("本批 $($script:BatchTotal) 镜；按当前时长规则最多 $cap 镜/批。只跑前 $cap 镜？", '批次保护', 'YesNo', 'Warning')

@@ -52,7 +52,11 @@ def ffmpeg():
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        return "ffmpeg"
+        import shutil
+        exe = shutil.which("ffmpeg")
+        if not exe:
+            raise RuntimeError("找不到 ffmpeg：请安装 ffmpeg 并加入 PATH，或 pip install imageio-ffmpeg")
+        return exe
 
 
 def duration_of(path):
@@ -218,15 +222,8 @@ def ensure_edge_tts() -> bool:
         import edge_tts  # noqa: F401
         return True
     except ImportError:
-        log("edge-tts 未安装，正在自动安装（需联网，一次性）...")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "edge-tts"])
-        if r.returncode != 0:
-            return False
-        try:
-            import edge_tts  # noqa: F401
-            return True
-        except ImportError:
-            return False
+        log("edge-tts 未安装：请先执行 pip install edge-tts（开源版不再自动联网安装）")
+        return False
 
 
 def edge_clip(text, voice, out_path, rate="+10%", pitch="+0Hz"):

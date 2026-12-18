@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问题 / 配置求助 — 前往 Discussions
+    url: https://github.com/<owner>/<repo>/discussions
+    about: 安装、配置、选型、用法等问题请在 Discussions 提问，避免用 Issue 记录非缺陷类问题。
+  - name: 常见问题 — 先查 FAQ
+    url: https://github.com/<owner>/<repo>/blob/main/docs/faq.md
+    about: 启动顺序、端口 8188、OOM、FA/SLA 告警、ffmpeg、edge-tts、配音、字幕、脸崩、硬件档位等常见问题，FAQ 已有说明。
+  - name: 硬件兼容矩阵
+    url: https://github.com/<owner>/<repo>/blob/main/docs/compatibility.md
+    about: 查看各显卡型号的档位建议与验证状态；实测数据请使用「兼容性实测报告」模板提交。
+  - name: 第三方组件与许可
+    url: https://github.com/<owner>/<repo>/blob/main/THIRD_PARTY_LICENSES.md
+    about: 第三方组件清单、模型权重分发说明与许可状态，请在此查阅后再提问。

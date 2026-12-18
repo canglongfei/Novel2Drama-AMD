@@ -1,2 +1,2 @@
-A卡（AMD RDNA3 优化版）
+Novel2Drama-AMD（AMD RDNA3 优化版）
 含 RDNA3 FlashAttention / SLA 等 A 卡专属加速；仅 7900XT 20G 实机验证。

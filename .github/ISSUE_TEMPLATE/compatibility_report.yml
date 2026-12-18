@@ -1,0 +1,87 @@
+name: 兼容性实测报告
+description: 提交你机器上的真实跑通数据，帮助完善硬件兼容矩阵（仅收实测数据，不承诺型号性能）
+title: "[兼容实测]: "
+labels: ["compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **声明：本模板仅收集真实实测数据，用于完善兼容矩阵；本项目不对任何型号做出性能承诺。**
+
+        - 目前仅 **AMD RX 7900 XT 20G（gfx1100）** 做过深度实测，其余型号均为「分档兼容、未完全验证」。
+        - 请只填写你**实际运行**得到的数据，不要根据文档推测或照抄。
+        - N 卡仅做基础设施验证，不做性能结论；如未实际跑通，请勿提交。
+
+  - type: textarea
+    id: gpu-model
+    attributes:
+      label: 显卡型号 / 显存 / gfx
+      description: 显卡型号、显存大小，以及 gfx 目标（如 gfx1100 / gfx1101 / gfx1030）。可用 hw_profile.py --detect 或 ROCm 信息辅助确认
+      placeholder: |
+        显卡型号：AMD Radeon RX 7900 XT
+        显存：20 GB
+        gfx：gfx1100
+    validations:
+      required: true
+  - type: input
+    id: rocm-version
+    attributes:
+      label: ROCm 版本
+      description: 如未使用 ROCm（N 卡），可填写 "不适用"
+    validations:
+      required: false
+  - type: input
+    id: comfyui-version
+    attributes:
+      label: ComfyUI 版本
+      description: 例如 0.42.5
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: 使用的 profile
+      description: config.json → hardware.profile，或 run_batch.py --profile 指定的档位
+      options:
+        - rdna3_high
+        - rdna3_mid
+        - rdna3_low
+        - nvidia_infra
+        - 未设置 / 不确定
+    validations:
+      required: true
+  - type: dropdown
+    id: ran-ok
+    attributes:
+      label: 能否跑通
+      description: 是否在真实运行中成功生成镜头
+      options:
+        - "跑通（成功生成镜头）"
+        - "部分跑通（个别镜头失败）"
+        - "未跑通"
+    validations:
+      required: true
+  - type: input
+    id: shot-time
+    attributes:
+      label: 单镜耗时
+      description: 单镜头（默认 768×512、4 步、5 秒）实测耗时，可写区间，例如 2.5~3 分钟；未实测请填 "未测"
+    validations:
+      required: false
+  - type: input
+    id: vram-peak
+    attributes:
+      label: 显存峰值
+      description: 生成过程中的显存峰值占用，例如 18.3~18.6 GB；未测请填 "未测"
+    validations:
+      required: false
+  - type: dropdown
+    id: provide-logs
+    attributes:
+      label: 是否愿意提供日志
+      description: 如需进一步排查，是否愿意提供脱敏后的日志（pipeline/logs/ 下对应日志）
+      options:
+        - "愿意提供（可脱敏）"
+        - "暂不提供"
+    validations:
+      required: true

@@ -1,150 +1,106 @@
-# 小说转短剧流水线（MiniMax H3 / 20G 显存）
+# Novel2Drama-AMD v2.0 — 小说转短剧流水线（MiniMax H3 / 20G 显存）
+
+> 仓库：`Novel2Drama-AMD` ｜ https://github.com/canglongfei/Novel2Drama-AMD
 
 > **开源基线版（2026-12-17 冻结）**：讯飞凭据已清空为占位符；默认路径按 ComfyUI 便携版 `C:\ComfyUI\ai\...` 布局书写，请按本机安装目录修改。仅在 AMD RX 7900XT 20G（gfx1100）上深度实测，其他 7000 系为分档兼容、未完全验证。
 
-目录：`C:\ComfyUI\ai\pipeline\`
+本文是「A 卡（AMD RDNA3 优化版）」的中文说明，用于替换仓库根目录的 `README_zh.md`。配置项的逐项说明见同目录的 [`configuration.md`](configuration.md)。
 
-## 最省事：双击 `启动流水线.bat`
+## 项目简介
 
-会打开一个小窗口，三个按钮对应三步：
+Novel2Drama 是一套基于 **ComfyUI + MiniMax H3** 的「小说 → 短剧」生成流水线。整条链路分三步：
+
+1. **准备角色参考图**：从照片导入，或按人物描述用本地模型生成；
+2. **批量生成镜头**：本地大模型把小说拆成 `shots.json` 分镜，脚本逐镜头提交给 ComfyUI 生成视频；
+3. **拼接成片**：拼接镜头、生成字幕，可选自动配音、烧录字幕、锐化与超分。
+
+本版本为 **AMD RDNA3 优化版**，包含 RDNA3 FlashAttention（FA）与 SLA 稀疏加速等 A 卡专属能力。全流程既可用 GUI 三步完成，也可用命令行脚本驱动。模型权重不随仓库分发，需自行下载。
+
+## 效果与范围
+
+**本仓库的深度实测只覆盖一款硬件：AMD RX 7900 XT 20G（gfx1100）。**
+
+- 实测指标：单个约 5 秒镜头耗时约 **2.5~3 分钟**，分辨率 **768×512**，4 步采样，显存占用约 **18.3~18.6GB**，剩余 2~3GB。
+- 已跑通的示例输出：`C:\ComfyUI\ai\ComfyUI\output\novel\demo_novel\shot_001.mp4`，人物脸与衣服与参考图 `refs\hero.png` 保持一致。
+
+除此之外的型号一律标注 **「未实机验证」**，包括 7900 XTX、7900 GRE、7800 XT、7700 XT、7600 系列、RDNA2 型号以及所有 NVIDIA 显卡。**这些型号只提供分档兼容或基础设施能力，不承诺性能、稳定性或帧率。** 本文及配套文档中的所有非 7900 XT 结论，均不得当作性能保证。
+
+## 快速开始
+
+### 1. 启动器：双击 `启动流水线.bat`
+
+这是最省事的入口。双击后会打开一个小窗口，三个按钮对应三步：
 
 1. **导入已有照片 / 按描述生成参考图**
-2. **选择 shots.json → 开始批量生成视频**
+2. **选择 `shots.json` → 开始批量生成视频**
 3. **拼接成片并生成字幕**
 
-窗口里能看到实时日志，跑完自动打开输出目录。  
-不用敲任何命令。
+窗口内显示实时日志，跑完会自动打开输出目录，不需要敲命令。
 
-**会自动做的事**：
+启动器会自动做以下事：
 
-- 点“生成参考图”或“开始批量生成”时，如果 ComfyUI 没开，会自动启动并等待就绪；
-- `shots.json` 不存在时，自动从示例复制一份；
-- 每个镜头开始前自动检查 GPU 温度（≥88°C 暂停，≤75°C 继续）；
+- 点「生成参考图」或「开始批量生成」时，若 ComfyUI 未启动，会自动启动并等待就绪；
+- `shots.json` 不存在时，自动从示例 `shots.example.json` 复制一份；
+- 每个镜头开始前检查 GPU 温度（≥88°C 暂停，≤75°C 继续）；
 - 失败自动重试一次，超时自动中断；
-- 已生成的镜头自动跳过，中断后接着跑。
+- 已生成的镜头自动跳过，中断后可接着跑。
 
-也可以单独双击：
+也可以单独双击以下入口：
 
-- `1_生成参考图.bat`：把照片拖到它上面 = 直接导入；不带照片双击 = 打开图形界面
-- `2_批量生成视频.bat`：默认读 `shots.json`；也可把 `shots.json` 拖到它上面
-- `3_拼接字幕.bat`：默认读 `shots.json`；也可拖入
-- `0_启动ComfyUI.bat`：只启动 ComfyUI
+| 入口 | 作用 |
+|---|---|
+| `0_启动ComfyUI.bat` | 只启动 ComfyUI |
+| `1_生成参考图.bat` | 把照片拖到它上面 = 直接导入；不带照片双击 = 打开图形界面 |
+| `2_批量生成视频.bat` | 默认读 `shots.json`；也可把 `shots.json` 拖到它上面 |
+| `3_拼接字幕.bat` | 默认读 `shots.json`；也可拖入 |
 
----
+### 2. 图形界面（GUI）
 
-已经实测跑通一条 5 秒镜头：  
-`C:\ComfyUI\ai\ComfyUI\output\novel\demo_novel\shot_001.mp4`  
-人物脸和衣服与 `refs\hero.png` 一致。
+启动器调用的是 `pipeline_gui.ps1`，界面分四个区：
 
----
+| 区域 | 内容 | 主要按钮 / 选项 |
+|---|---|---|
+| ① 角色参考图 | 准备主角参考图（可导入多张，如女主 + 男主） | **导入已有照片…（可多选）**、**按描述生成参考图** |
+| ② 导入小说转脚本 | 把小说转成 `shots.json` | **切割文章…（先切长文）**、**导入小说文本…**、**一键转JSON**、**启动 LM/Ollama** |
+| ③ 批量生成视频 | 读取 `shots.json`，逐镜头排队生成 | **选择 shots.json…**、**开始批量生成**、**启动 ComfyUI**、**暂停**、**放弃任务**；勾选 **覆盖已存在的镜头**、**跨镜接力（Motion Context）**、**SLA 稀疏加速（0.85）**、**RDNA3 Flash Attention**；下拉 **硬件档位**、**画幅/清晰度** |
+| ④ 拼接 + 字幕 + 自动配音 | 成片、字幕与配音 | **拼接成片并生成字幕**、**把字幕烧进画面**、**自动TTS配音（含旁白）**、**温控日志**、**打开输出目录**、**台词音色**、**旁白音色**、**女主音色**、**配音引擎**、**试听**、**人脸体检** |
 
-## 阶段一：单镜头 / 参考图节点配置
+界面里还有实时温度显示与进度条；「试听」会用当前音色念一句样例（临时文件，用系统播放器打开）。
 
-### 1. 角色参考图（只做一次）
+### 3. 导入 / 生成参考图
 
-已经生成：`pipeline\refs\hero.png`（768×1024，蓝衣古装女子）。
-
-要换角色，重新生成：
+在 GUI ① 区，拖入照片即导入；也可点「按描述生成参考图」。命令行等价写法：
 
 ```powershell
 cd C:\ComfyUI\ai\pipeline
 C:\ComfyUI\ai\python_embeded\python.exe make_character_ref.py --name hero --prompt "22-year-old Chinese woman, long black hair, pale blue silk hanfu with silver embroidery, full body, neutral expression, plain background, photorealistic"
 ```
 
-它会：
+生成的参考图保存到 `refs\hero.png`，同时复制到 `ComfyUI\input\novel_ref_hero.png` 供工作流使用。
 
-- 用 `realvisxlV50_v50LightningBakedvae_full_fp16.safetensors` 生成 768×1024
-- 保存到 `pipeline\refs\hero.png`
-- 同时复制到 `ComfyUI\input\novel_ref_hero.png`
+### 4. 切割长文
 
-### 2. H3 单镜头节点连接（UI 里照这个连）
+长篇小说建议先切块，再逐块转 JSON：
 
-```
-OTUNetLoaderW8A8 (MiniMax-H3-Ref2VA-int8_convrot) ─┐
-LoraLoaderBypassModelOnly (4step comfyui LoRA) ────┤
-                                                    ├→ KSampler.model
-CLIPLoader (qwen3-vl-32b-int8, type=minimax) ──┐    │
-VAELoader (MiniMax-H3-video_vae) ──────────────┤    │
-VAELoader (MiniMax-H3-audio_vae) ──────────────┤    │
-LoadImage (novel_ref_hero.png) ────────────────┤    │
-                                                └→ MiniMaxH3ReferenceToVideo
-                                                     ├→ positive → KSampler.positive
-                                                     ├→ LATENT   → KSampler.latent_image
-                                                     └→ （negative 也接同一个 positive）
-KSampler → VAEDecode (video vae) ─┐
-         → VAEDecodeAudio (audio vae) ─┐
-                                        └→ CreateVideo (fps=24, audio 接 VAEDecodeAudio)
-                                             → SaveVideo (format=auto)
+```powershell
+C:\ComfyUI\ai\python_embeded\python.exe split_novel.py --input novel.txt --outdir out --parts 8
 ```
 
-`MiniMaxH3ReferenceToVideo` 的 `ref_images` 是自动增长的，点“添加参考图”，接 `LoadImage` 的输出。
+GUI ② 区的「切割文章…（先切长文）」提供同样的功能，份数默认按每份约 500 字自动估算，可在对话框中手动调整。
 
-### 3. 20G 显存稳定参数（768×512 多镜头）
+### 5. 小说转 JSON
 
-| 参数 | 值 |
-|---|---|
-| 分辨率 | 768 × 512 |
-| 长度 | 124 帧（5 秒，H3 必须是 17k+5） |
-| 步数 | 4（4-step turbo LoRA） |
-| CFG | 1.0 |
-| Sampler | euler |
-| Scheduler | simple |
-| LoRA 强度 | 1.0 |
-| fps | 24 |
-| 启动参数 | `--reserve-vram 2 --enable-dynamic-vram` |
+用本地大模型把小说文本拆成 `shots.json`：
 
-实测：单镜头约 2.5~3 分钟，显存占用约 18.3~18.6GB，留 2~3GB。
-
-**多镜头人物不崩的关键**：
-
-1. 所有镜头共用同一张 `hero.png`；
-2. 每条 prompt 都以 `<Picture 1> is the protagonist: ...` 开头，并逐字重复同一套外貌/服装；
-3. 只改变动作、机位、环境、光线；
-4. 不要把参考图换成每个镜头随机生成的脸。
-
----
-
-## 阶段二：JSON 批量生产
-
-### 1. 用本地大模型把小说拆成 JSON
-
-把 `llm_prompt_zh.txt` 全文 + 小说片段喂给本地模型，得到 `shots.json`。结构见 `shots.example.json`：
-
-```json
-{
-  "project": "demo_novel",
-  "character_ref": "hero.png",
-  "style": "cinematic Chinese period drama, ...",
-  "shots": [
-    {
-      "id": "001",
-      "duration": 5,
-      "seed": 101,
-      "prompt": "<Picture 1> is the protagonist: ...",
-      "dialogue": "这封信……是谁送来的？"
-    }
-  ]
-}
+```powershell
+C:\ComfyUI\ai\python_embeded\python.exe text_to_json.py --input novel.txt --out shots.json
 ```
 
-- `duration` 填 5 即可，脚本会自动吸附到 124 帧。
-- `dialogue` 生成字幕，并在勾选【自动TTS配音】时作为台词配音。
-- `narration` 是旁白，`emotion` 决定配音情绪（见“阶段三”）。
-- 想复现就固定 `seed`。
+分镜提示模板见 `llm_prompt_zh.txt`（**基础模板，可自行修改**）。`shots.json` 的三种常见形状由 `shots_io.py` 自动识别：平铺（推荐）、分块分镜稿（`blocks`）、按场次分组（`scenes`）。字段不完整时会直接提示缺什么，而不是抛 `KeyError`。
 
-支持的 JSON 形状（`shots_io.py` 自动识别，GUI 进度条也认）：
+### 6. 批量生成
 
-```jsonc
-{"project": "...", "shots": [ ... ]}                       // 平铺（推荐）
-{"project": "...", "blocks": [{"shots": [ ... ]}, ...]}    // 分块分镜稿（长片）
-{"project": "...", "scenes": {"SC01": {"shots": [...]}}}   // 按场次分组
-```
-
-形状不对时会直接告诉你缺什么，不会再抛 `KeyError: 'shots'`。
-
-### 2. 启动批处理
-
-先确保 ComfyUI 已启动（8188 端口）。
+先确保 ComfyUI 已启动（默认 8188 端口），再执行：
 
 ```powershell
 cd C:\ComfyUI\ai\pipeline
@@ -160,24 +116,19 @@ C:\ComfyUI\ai\python_embeded\python.exe run_batch.py --shots shots.json
 # 覆盖已存在的镜头
 ... --overwrite
 
-# 只打印将要提交的 API 图，不真的跑
+# 只打印将要提交的请求，不真的跑
 ... --dry-run --start 1 --end 1
 
-# 关掉温度等待
+# 关闭温度等待
 ... --no-guard
+
+# 临时切换硬件档位
+... --profile rdna3_low
 ```
 
-行为：
+生成行为：一次只排一个镜头，避免 20G 显存 OOM；自动把角色参考图复制到 `ComfyUI\input\` 并接给 `ref_images`；自动排队、轮询、超时 `/interrupt`、失败重试 1 次；成功后把视频移动到 `output\novel\<project>\shot_001.mp4`；日志写入 `pipeline\logs\run_<project>_<时间>.log`。中断后重新执行会自动跳过已生成的镜头。
 
-- 一次只排一个镜头，避免 20G 显存 OOM；
-- 自动把 `character_ref` 复制到 `ComfyUI\input\` 并接给 `ref_images`；
-- 自动排队、轮询、超时 `/interrupt`、失败重试 1 次；
-- 成功后把文件从 `output\video\novel\<project>\` 移到  
-  `output\novel\<project>\shot_001.mp4`；
-- 日志在 `pipeline\logs\run_<project>_<时间>.log`；
-- 中断后重新执行会跳过已存在的镜头，不用从头跑。
-
-### 3. 拼接 + 字幕
+### 7. 拼接 + 字幕 + 配音
 
 ```powershell
 C:\ComfyUI\ai\python_embeded\python.exe assemble.py --shots shots.json --project demo_novel
@@ -186,352 +137,150 @@ C:\ComfyUI\ai\python_embeded\python.exe assemble.py --shots shots.json --project
 输出：
 
 ```
-output\novel\demo_novel\demo_novel_draft.mp4   仅拼接
-output\novel\demo_novel\demo_novel.srt         字幕文件
-output\novel\demo_novel\demo_novel_final.mp4   带内嵌字幕（mov_text，可开关）
+output\novel\<project>\<project>_draft.mp4   仅拼接
+output\novel\<project>\<project>.srt         字幕文件
+output\novel\<project>\<project>_final.mp4   带内嵌字幕（mov_text，可开关）
 ```
 
-想把字幕烧进画面：
+把字幕烧进画面（会重新编码，稍慢）：
 
 ```powershell
 ... assemble.py --shots shots.json --burn
 ```
 
-（ffmpeg 已带 libass，可用；烧字幕会重新编码，慢一点。）
-
----
-
-## 想让片子更细腻（慢节奏 / 多镜头）
-
-### 1. 写剧本时就按“慢”来
-
-`llm_prompt_zh.txt`（2026-12-02 版）已经把节奏写死：
-
-- 每镜 **4~5 秒**，一个镜头只承载一个信息点（一个动作/一个眼神/一件道具）；
-- `narration` **≤22 字**，一镜一句，长句拆成多个镜头，不许挤；
-- 镜头数按旁白字数估：**每 18~22 字一个镜头**（400 字 → 20~24 镜）；
-- 每 4~6 镜安排一个空镜/细节镜（手、门缝、香灰、月光）给呼吸；
-- 运镜只允许 `static / slow push-in / slow pan / rack focus`，动作写 slowly。
-
-### 2. 老分镜一键切碎
+需要自动配音时加 `--tts`（依赖 `edge-tts` 或已填写凭据的讯飞 TTS，详见 [`configuration.md`](configuration.md)）：
 
 ```powershell
-C:\ComfyUI\ai\python_embeded\python.exe recut_shots.py "C:\novel\demo_novel_第一章_分镜_pipeline.json" ^
-    --out "C:\novel\demo_novel_第一章_细分镜.json" ^
-    --preview "C:\novel\demo_novel_第一章_细分镜_预览.md" ^
-    --max-chars 22
+... assemble.py --shots shots.json --tts
 ```
 
-实测：15 镜 → **61 镜**（旁白总量 926 字，平均每镜 15.2 字，成片约 4 分 42 秒）。
-同一个原始镜头切出来的第 2、3 个子镜会自动换成“近景/手部细节/另一角度”，
-避免完全重复的画面。想少一点就 `--max-chars 30`（约 45 镜）。
+## 硬件档位
 
-⚠️ 61 镜 × 4~5 分钟 ≈ **4~5 小时**，建议分块跑：
-`run_batch.py --shots … --start 1 --end 20`，下一块再 `--start 21 --end 40`。
+档位文件在 `profiles/*.json`。选择方式：`config.json → hardware.profile`、GUI 的「硬件档位」下拉，或命令行 `run_batch.py --profile <name>`。**优先级：命令行 > 档位 > `config.json` 默认值。**
 
----
+| 档位 | 适用 | FA | SLA | 批次上限（5s / 短镜） | 状态 |
+|---|---|---|---|---|---|
+| `rdna3_high` | 7900 XTX 24G | 开 | 开 | 2 / 5 | **未实机验证**（SLA 需节点存在，不承诺性能） |
+| `rdna3_mid` | 7900 XT 20G | 开 | 关 | 2 / 5 | **7900 XT 已验证（FA）** |
+| `rdna3_low` | 7900 GRE 16G / 7800 XT / 7700 XT / 7600 等 ≤16G | 关 | 关 | 1 / 2 | **未实机验证**，只做安全降级 |
+| `nvidia_infra` | NVIDIA 基础设施版 | 关 | 关 | 2 / 5 | **未做性能测试**，仅基础设施 |
 
-## 阶段三：自动配音（讯飞 TTS / Edge-TTS）
+- `python hw_profile.py --list` 列出档位；`python hw_profile.py --show rdna3_mid` 查看单个档位；`python hw_profile.py --detect` 只做保守的后端猜测（不导入 torch、不跑 GPU）。
+- **首次运行建议先跑 `python hw_profile.py --detect` 查看建议档位，或在 GUI「硬件档位」里手动选择；自动识别只是保守匹配，不保证命中，请以实际型号/显存为准。**
+- FA / SLA 节点未注册时，`run_batch.py` 会自动关闭对应加速并告警，避免提交未知节点。
+- 低显存档与未实测型号不承诺性能，属于「分档兼容、未完全验证」；8GB 卡不推荐用于生产。
 
-GUI 勾选【自动TTS配音（含旁白）】即可；引擎、台词音色、旁白音色在 ④ 区下拉框里选，
-【试听】按钮会用当前音色念一句样例（临时文件，系统播放器打开）。
+## 配置（config.json 关键项）
 
-### 引擎对比
+`config.json` 是**占位符模板**：讯飞凭据为 `YOUR_*` 占位，默认路径按 ComfyUI 便携版 `C:\ComfyUI\ai\...` 布局书写，**请按本机安装目录修改**。逐项说明见 [`configuration.md`](configuration.md)。
 
-| 引擎 | 音色 | 特点 |
-|---|---|---|
-| Edge-TTS（默认） | 晓晓、晓伊、云希、云扬、云健… | 24k，免费；`edge-tts` 已升到 7.4.2，断句/连贯性最好 |
-| 讯飞 | 小旭（男·沉稳）、小婧（女·年轻）、小燕、小萍、小峰、许小宝 | 16k（v2 流式版），音色是 2019 年那批；超拟人需开通 |
+| 分组 | 关键键 | 默认值 | 说明 |
+|---|---|---|---|
+| 连接 | `comfy_url` | `http://127.0.0.1:8188` | ComfyUI HTTP 端点，仅本机回环 |
+| 路径 | `comfy_root` | `C:/ComfyUI/ai/ComfyUI` | ComfyUI 安装目录，需按本机修改 |
+| 角色 | `character_ref` | `refs/hero.png` | 默认角色参考图路径 |
+| 模型 | `models.*` | 各模型文件名 | **模型权重不随包分发**，需自行下载并放到对应目录 |
+| 生成 | `generation.*` | 768×512、4 步、CFG 1.0、fps 24、LoRA 1.0 | 含 `face_guard`、`rdna3fa` 与 `generation.sla` 稀疏加速块 |
+| 硬件 | `hardware.*` | `profile: rdna3_mid`、`backend: rocm`、批次上限 | 档位与批次保护、帧数告警阈值 |
+| 路径 | `paths.*` | `refs` / `../ComfyUI/output/novel` / `logs` | 参考图、输出、日志目录 |
+| 大模型 | `llm.*` | 端点 `1234` / `11434`、`model` 留空 | 本地 LLM 端点与生成参数 |
+| 配音 | `tts.*` | `engine: edge`，讯飞凭据为占位符 | **讯飞 `app_id / api_key / api_secret` 需自己填写** |
+| 保护 | `guard.*` | `enabled: false`、暂停 88°C、恢复 75°C | 温度等待、超时、轮询等保护项 |
 
-A/B 样例（同一段旁白+台词，可直接听差别）：
+> 说明：开源基线版已移除无人读取的 `tts.xfyun.api_password` 键，配音凭据只使用 `app_id / api_key / api_secret`。
 
-- 示例音频未随仓库分发，可自行用 `assemble.py --tts` 生成。
+## 常用命令
 
-### 讯飞凭据（开源版已清空，请填自己的）
-
-`config.json → tts.xfyun`：
-
-```json
-"xfyun": {
-  "app_id": "YOUR_APP_ID_HERE",
-  "api_key": "YOUR_API_KEY_HERE",
-  "api_secret": "YOUR_API_SECRET_HERE",
-  "api": "v2"
-}
-```
-
-- `api: v2` = 在线语音合成（流式版）。填好凭据后可用音色（以你账号实际开通为准）：
-  `xiaoyan / aisjiuxu / aisxping / aisjinger / aisbabyxu / xiaofeng`。
-- `api: super` = 超拟人 / 语音合成大模型（聆小璇、聆飞哲…），音质接近真人，
-  但需先在讯飞控制台开通“超拟人语音合成”，否则接口返回 `11200 licc limit`。开通后在 GUI 里选
-  “聆小璇（超拟人·需开通）”，把 `api` 改成 `super` 即可，代码不用动；
-  用 `python tts_xfyun.py --probe` 可随时清点账号里真正能用的发音人。
-
-### 配音为什么不再“人机”
-
-1. **按句合成**：narration / dialogue 先按 `。！？；…` 切句，逐句合成，
-   句间 0.18s、句号后 0.26s 停顿——之前整段一口气念、再整体加速是机器味主因。
-2. **情绪映射**：`shots.json` 的 `emotion`（平静/温柔/激动/愤怒/悲伤/紧张/恐惧/
-   惊讶/欢快）映射成语速+音量+音高，不只看语速。
-3. **微抖动**：按文本哈希对语速/音高/音量做 ±1 扰动，避免逐句一个腔调
-   （`tts.xfyun.jitter`，设 0 关闭）。
-4. **不硬压语速**：一句太长才 atempo 微加速，上限 `max_atempo=1.35`；
-   上一镜头配音超长会顺延，不会两个人同时说话。
-5. **闪避混音**：背景 30%，人声一出现 sidechain 自动压低背景，配音再走一遍
-   轻压缩（`tts.duck`，`--no-duck` 可关）。
-6. **响度归一**：整条混音过一遍 `loudnorm`（默认 -16 LUFS），成片不会比别的片子小声
-   （`tts.loudnorm`，设 0 关闭）。
-
-### 情绪怎么写（三种都吃）
-
-```jsonc
-"emotion": "悲伤"                                   // ① 离散标签（最稳，本地小模型推荐）
-"emotion": "压抑的愤怒"                              // ② 自由描述，按关键词归类
-"emotion": {"喜":0.0,"怒":0.2,"哀":0.8,"低落":0.6,"平静":0.1},  // ③ 八维向量
-"strength": 1.2                                      // 整体强度 0~2，只缩放向量偏移
-```
-
-八维 = 喜 / 怒 / 哀 / 惧 / 厌恶 / 低落 / 惊喜 / 平静。要说明的是：
-**讯飞 v2 和 Edge 都没有“情感参数”接口**，这八维是被映射成 语速 / 音量 / 音高
-（Edge 再折算成 rate / pitch），不是原生情感控制；等讯飞超拟人开通才会更细。
-`平静` 权重越高，情绪偏移越收（0.5 倍衰减）。
-
-### 留白（实测比换音色更管用）
-
-| 参数 | 默认 | 位置 |
-|---|---|---|
-| `pause_ellipsis` | 0.45s | “……”之后（切开单独合成，再插静音） |
-| `pause_dash` | 0.35s | “——”之后 |
-| `gap_period` | 0.26s | 。！？ 之后 |
-| `gap_sentence` | 0.18s | 句内逗号级切分之后 |
-| `gap_lead` | 0.15s | 每个镜头开头 |
-
-实测“他停在门口……等了很久。门开了——没有人。”：
-“……”后实际静音 **0.47s**、“——”后 **0.29s**。原来整句一口气念、省略号全吞掉，
-现在该停的地方真停了，这是最便宜的自然度提升。
-
-### 版本
-
-- **Edge-TTS**：已从 7.3.1 升到 **7.4.2**（PyPI 最新），实测可用。
-- **讯飞**：你在用的是 **v2 流式版**（16kHz、2019 年那批音色）；
-  最新的是 **超拟人 / 大模型**（24kHz），要控制台单独开通（你现在返回 11200）。
-  所以“Edge 比讯飞好听”是正常的，不是配置错了，是音色代际差。
-
-### 命令行
+以下命令均在流水线目录（示例为 `C:\ComfyUI\ai\pipeline`）下执行，`python.exe` 路径按本机实际解释器调整。
 
 ```powershell
-# 讯飞配音 + 烧字幕
-C:\ComfyUI\ai\python_embeded\python.exe assemble.py --shots shots.json --tts --burn
+# 硬件档位
+python hw_profile.py --list
+python hw_profile.py --show rdna3_mid
+python hw_profile.py --detect
 
-# 临时换 Edge 对比
-... assemble.py --shots shots.json --tts --tts-engine edge `
-    --tts-voice zh-CN-XiaoxiaoNeural --narrator-voice zh-CN-YunjianNeural
+# 批量生成
+python run_batch.py --shots shots.json
+python run_batch.py --shots shots.json --start 2 --end 4
+python run_batch.py --shots shots.json --overwrite
+python run_batch.py --shots shots.json --dry-run --start 1 --end 1
+python run_batch.py --shots shots.json --profile rdna3_low
 
-# 单句试听（不跑视频）
-... tts_xfyun.py --text "这封信……是谁送来的？" --voice aisjiuxu --out test.mp3
+# 拼接 / 字幕 / 配音
+python assemble.py --shots shots.json --project demo_novel
+python assemble.py --shots shots.json --burn
+python assemble.py --shots shots.json --tts
 
-# 清点账号可用发音人
-... tts_xfyun.py --probe
+# 小说拆分镜
+python text_to_json.py --input novel.txt --out shots.json
+python split_novel.py --input novel.txt --outdir out --parts 8
+
+# 参考图
+python make_character_ref.py --name hero --prompt "<人物描述>"
 ```
 
----
-
-## 接“别人的”分镜稿（AStudio / 大模型吐的 JSON）
-
-不是所有分镜稿都是本流水线的格式。常见的是这种（例如 `C:\novel\demo_novel_第一章_分镜.json`）：
-
-```jsonc
-{ "title": "...", "summary": "...",
-  "shots": [ { "id": 1, "duration_sec": 9, "shot_type": "中景/动作",
-               "visual": "……", "narration_text": "……",
-               "emotion_hint": "低沉克制", "prompt": "Low angle shot of a barefoot man …" } ] }
-```
-
-它没有 `narration` / `dialogue` 字段，`assemble.py` 就会认为“没有台词/旁白”，
-跳过 TTS、生成 0 条字幕，最后烧字幕时 ffmpeg 报 `Unable to open …srt`。
-用转换器一次搞定：
-
-```powershell
-C:\ComfyUI\ai\python_embeded\python.exe import_storyboard.py "C:\novel\demo_novel_第一章_分镜.json" `
-    --ref refs/hero_male.png `
-    --character-desc "a 36-year-old Chinese man with short black hair, lean tired face, light stubble, East Asian features, wearing a plain dark long-sleeve shirt" `
-    --max-duration 6
-```
-
-转换器做这些事：
-
-| 动作 | 说明 |
-|---|---|
-| `project ← title` | 输出目录名跟着标题走 |
-| `duration ← duration_sec` | 原来被一律当成 5 秒 |
-| `narration ← narration_text`、`emotion ← emotion_hint` | 情绪会映射成配音支持的 9 种 |
-| `seed` 缺失 → `project:id` 稳定哈希 | 同一份稿重跑可复现 |
-| 补 `character_ref` + `character.prompt` | 见下面“主角变外国人” |
-| 默认删掉 `text / lettering / caption` 类要求 | 否则 H3 会在画面里糊一排外国字 |
-
-输出 `*_pipeline.json`，直接喂给 `run_batch.py` / `assemble.py`。
-
-### 主角变成外国大胡子是怎么回事
-
-两个原因叠一起：
-
-1. **分镜稿里没有 `<Picture 1>` 锚点**，prompt 只写 `a man` / `bare feet`，
-   H3 没有被文字约束到参考图上，就自由发挥成欧美面孔；
-2. **参考图本身不对**：`config.character_ref` 还是 `refs/hero.png`（22 岁蓝衣女），
-   而这部剧主角是 36 岁的归云。拿女主的图去生成男主，脸自然离谱。
-
-处理方式（已做）：
-
-- 用 `make_character_ref.py` 生成了男主参考图 `refs/hero_male.png`（另有 `hero_face.png`）；
-- 转换器把 `character_ref` 写进 JSON（会覆盖 config），并写入 `character.prompt`；
-- `run_batch.py` 生成时若发现 prompt 里没有 `<Picture 1>`，但提到了人
-  （man/woman/he/she/face/hands…），会自动在前面补
-  `<Picture 1> is the protagonist: <人物描述>. `，把脸锚回参考图。
-  只有 1 张参考图时才这么做，双人同框不会乱套。
-
-### 关于 AStudio
-
-`F:\AStudio\AStudio.exe` 是 Electron 的 GUI 程序（3.7.1，230MB），
-在它的 `app.asar` 里搜不到 `narration_text / duration_sec / emotion_hint` 这套字段，
-也没有命令行入口——要接只能做 UI 自动化，性价比很低。
-分镜还是用本地大模型 + `llm_prompt_zh.txt`（景别/动作/人物一致性规则都在里面），
-再把成品丢给 `import_storyboard.py` 兼容别的来源。
-
----
-
-## 人脸崩了怎么办（景别 / 动作 / 体检）
-
-H3 在**远景 + 大动作**下必糊脸：脸只有十几像素，4 步采样来不及收敛。
-实测同一句 prompt、同一个 seed，只改景别：
-
-| 版本 | 脸宽占画面 | 帧间跳变 | 清晰度 p10 | 体检分 |
-|---|---|---|---|---|
-| `Wide shot … she runs …`（旧写法） | 13.6% | 20 次 | 98 | 52 分（脸崩） |
-| `Medium close-up … glances back …` | 29.9% | 0 次 | 279 | 85 分（OK） |
-
-样例：`output\novel\_bench\shot_b01.mp4`（崩）↔ `shot_b02.mp4`（稳）
-
-### 已经内置的三道防线
-
-1. **写脚本时**：`llm_prompt_zh.txt` 只允许 medium shot / medium close-up /
-   close-up / extreme close-up，禁 wide/long/full/establishing shot，
-   并要求每个 prompt 带 `sharp focus on the face, no motion blur`；
-   动作也只允许回头、抬眼、停步这类小动作。
-2. **生成时**：`run_batch.py` 的**人脸保护**（`config.generation.face_guard`）
-   会把漏网的 `wide shot / long shot / full shot / establishing shot`
-   改写成 `medium close-up`，并补一句对焦要求，日志里会打
-   `镜头 S12 人脸保护：远景→中近景 x1，补对焦/无拖影`。不想要就加 `--no-face-guard`。
-3. **生成后**：GUI ④ 区【人脸体检】按钮（或 `check_faces.py --dir <项目目录>`）
-   逐镜头打分（有脸帧占比 / 脸宽 / 跳变 / 清晰度），低于 65 分的会列出来。
-
-### 崩了怎么救（按性价比排序）
-
-0. **先给存量脚本改景别**（不重写剧本）：
-
-   ```powershell
-   C:\ComfyUI\ai\python_embeded\python.exe fix_framing.py "C:\ComfyUI\剧本"          # 只报告
-   C:\ComfyUI\ai\python_embeded\python.exe fix_framing.py "C:\ComfyUI\剧本" --write  # 生成 *_fixed.json
-   ```
-
-   会把人物镜头里的 `wide/long/full shot` 换成 `medium close-up` 并补对焦句，
-   没写 `<Picture N>` 的全景人物镜头只列出来、不擅自改（避免把“空镜摇镜”改成特写）。
-1. **只重跑那一镜**：把 shots.json 里该镜头的 `seed` 改掉（+100 就行），
-   再 `run_batch.py --shots … --start N --end N --overwrite`。
-2. **把景别改近**：`Wide shot` → `Medium close-up`，动作改小（跑→停步喘气）。
-3. **加质量**：GUI 清晰度选“标准/高清”（6/8 步），或
-   `run_batch.py --steps 6 --lora 0.85`（步数↑脸更稳，单镜慢 50%~100%）。
-4. 双人同框崩：确认两人都朝镜头（three-quarter view），别给背影；
-   参考图只放一张脸最大的正脸照。
-
-### 参考图小技巧
-
-全身参考图里脸往往只有 90~100 像素，H3 提取身份特征很吃力。可以裁一张脸部特写：
-
-```powershell
-C:\ComfyUI\ai\python_embeded\python.exe make_face_ref.py refs/hero.png
-```
-
-生成 `refs\hero_face.png`（脸占画面 40% 以上）。实测在**近景**里加成不明显
-（近景本身已经够大），远景救不回来——优先改景别，再考虑加这张图：
-shots.json 里写 `"ref_image": "refs/hero.png,refs/hero_face.png"`。
-
----
-
-## 画质：超分与锐化（治“朦胧感”）
-
-“朦胧”主要来自四处：style 里的柔光词、768×512 分辨率、4 步采样、没有后处理。对应三招：
-
-1. **style 自动清洗**（`run_batch.py` 内置）：`soft light / shallow depth of field / film grain /
-   35mm film` 会被删掉，补上 `crisp focus, high detail, sharp edges, deep focus`。
-2. **成片锐化**（`assemble.py` 默认开）：`unsharp=5:5:0.8`，`--no-sharpen` 可关；
-   参数在 `config.tts.unsharp`。
-3. **2 倍超分**（`upscale_video.py`，走 ComfyUI 的 Real-ESRGAN）：
-
-```powershell
-C:\ComfyUI\ai\python_embeded\python.exe upscale_video.py --video "…\shot_002.mp4"
-# 输出同目录 shot_002_x2.mp4：1536×1024，保留音频，再自动 unsharp + CRF16
-```
-
-已装模型：`models/upscale_models/RealESRGAN_x2plus.pth`（视频用）、`4x-UltraSharp.pth`（静帧用）。
-
-实测（同尺寸对比高频细节）：
-
-| 处理 | 分辨率 | 细节指标 |
-|---|---|---|
-| 原始 | 768×512 | 0.0690 |
-| 2x 超分 | 1536×1024 | 0.0528（像素变多，逐像素下降正常） |
-| 2x + 锐化 | 1536×1024 | 0.0637 |
-| 2x + 锐化（缩回 768 对比） | 768×512 | **0.0794（同尺寸样例 +15%，不是固定增益）** |
-
-> 口径提醒：这张表只适合同尺寸前后对比。换图/换裁剪数字会变（shot_002 第 30 帧整帧测为 +83%）；
-> `check_faces` 的清晰度不能跨分辨率比（2x 后 118→54 是像素尺度变了，不是变糊）。
-
-单镜 5 秒的超分耗时约 40 秒，61 镜全片多花约 40 分钟。
-
-⚠️ **天体/星空/示意图别指望视频模型**：H3 是人物叙事模型，星点会被糊成光斑。
-这类镜头应该用图像模型（realvisxl / juggernaut / 麦橘）出 1024+ 静帧，
-再用 ffmpeg `zoompan` 做缓推，锐度高一档。
-
----
-
-## 过热 / 卡死保护
-
-### 1. 批处理内置温度等待
-
-`run_batch.py` 每个镜头开始前会调用：
+## 目录结构
 
 ```
-C:\ComfyUI\ai\TempGuard\lib\TempProbe.exe
+pipeline/
+  启动流水线.bat          三步 GUI 启动器
+  启动流水线_V2.bat       启动器（V2）
+  0_启动ComfyUI.bat       只启动 ComfyUI
+  1_生成参考图.bat        参考图生成 / 导入
+  2_批量生成视频.bat      批量生成
+  3_拼接字幕.bat          拼接 + 字幕
+  pipeline_gui.ps1        GUI 实现
+  run_batch.py            批量生成驱动
+  assemble.py             拼接、字幕、配音、锐化
+  text_to_json.py         小说 → shots.json
+  split_novel.py          长文切分
+  shots_io.py             shots.json 读取与形状识别
+  hw_profile.py           硬件档位工具
+  profiles/*.json         硬件档位定义
+  make_character_ref.py   角色参考图生成
+  make_face_ref.py        裁脸部参考图
+  check_faces.py          人脸质量打分
+  fix_framing.py          宽景别改写为近景
+  recut_shots.py          分镜切碎
+  import_storyboard.py    外来分镜稿兼容转换
+  still_to_video.py       静帧 → 视频
+  upscale_video.py        2x Real-ESRGAN 超分
+  restore_face.py / restore_faces_detailer.py / face_swap_video.py  修脸工具
+  tts_xfyun.py            讯飞 TTS
+  preview_tts.py          配音试听
+  config.json             配置（占位符模板）
+  llm_prompt_zh.txt       分镜提示模板
+  shots.example.json      示例分镜
 ```
 
-- ≥88°C：暂停排队，等降到 ≤75°C 再继续；
-- 读不到温度（非管理员）：日志提示后继续，不会卡住；
-- 单镜头超过 1500 秒：自动 `/interrupt`，重试一次。
+部分辅助脚本（修脸、改景别、分镜切碎、外来稿转换、超分等）只提供命令行入口，通过上述命令使用，未在 GUI 中暴露。
 
-### 2. 整机级保护（推荐装一次）
+## 常见问题
 
-右键管理员运行：
+排障从 [`docs/faq.md`](docs/faq.md) 开始，覆盖：启动顺序与 8188 端口、连接 LM Studio / Ollama、`max_tokens` 截断、批次保护提示、显存不足（OOM）、FA / SLA 节点缺失告警、ffmpeg 缺失、`edge-tts` 未安装、配音无声、字幕不显示、参考图脸崩 / 身份漂移、自定义非 `C:\ComfyUI` 路径、N 卡能做什么、如何选择硬件档位、日志位置，以及如何先用 1~2 个镜头验证整条流水线。
 
-```
-C:\ComfyUI\ai\TempGuard\Install-TempGuard-Admin.bat
-```
+批处理日志在 `pipeline\logs\run_<project>_<时间>.log`，GUI 内也显示实时日志；温度保护日志在 `TempGuard\guard.log`。
 
-- ≥90°C 挂起 ComfyUI 进程
-- ≤75°C 自动恢复
-- 日志 `TempGuard\guard.log`
+## 安全提示
 
-批处理 + 这个计划任务可以同时存在：前者防单镜头卡死，后者防整机过热。
+- 本流水线只监听**本机回环**端口：ComfyUI `8188`、LM Studio `1234`、Ollama `11434`。**不要把这些端口暴露到公网。**
+- 启动脚本使用 `-ExecutionPolicy Bypass` 以便双击运行；企业或受限环境请改用脚本签名或受限执行策略。
+- 开源版**不会在运行时自动联网安装依赖**。缺少 `edge-tts`、ffmpeg 等依赖时会明确报错，请按提示手动安装（例如 `pip install edge-tts`、`pip install imageio-ffmpeg`）。
+- 杀毒软件（火绒 / Windows Defender）可能误报 `.bat`/`.ps1`：核对 `integrity.json`/发布包 SHA256 后，把 `pipeline` 目录加入信任；企业环境可改用脚本签名 + `RemoteSigned`。详见 [`docs/faq.md`](docs/faq.md) 第 17 条。
+- `TempGuard\` 温控守护与 `..\AutoLaunch_ComfyUI.bat` 是可选的本机工具，**不在仓库内**；缺失时 `run_batch.py` 会跳过温度等待，不影响生成。
 
-### 3. 长时间挂机建议
+## N 卡边界
 
-- 每 10~20 个镜头重启一次 ComfyUI，清掉显存碎片；
-- 内存只剩约 4GB（页面文件已关），如果同时开浏览器可能 OOM；
-- 出现 `CUDA out of memory`：把 `--reserve-vram` 调到 3，或把 `run_batch.py` 的 `--start` 从失败镜头继续。
+N 卡版（对应 `nvidia_infra` 档）**只保基础设施**：模型加载、批次调度、磁盘与温度保护、拼接与字幕等通用能力。
 
----
+- FA（RDNA3 FlashAttention）与 SLA（稀疏加速）都是 **AMD 专属**加速，N 卡没有对应节点，N 卡版默认关闭。
+- **不做优化与性能测试承诺**，不承诺帧率与显存表现；「能跑通」不等于「性能达标」。
+- 多显卡兼容优化只在 A 卡版推进。
+- N 卡结论一律为 **「未实机验证」**，详见 [`docs/compatibility.md`](docs/compatibility.md)。
 
-## 还差什么
+## License & credits
 
-- **超拟人音色**：账号未开通，开通后一声配置切换（见“阶段三”），音质会再上一个台阶。
-- **音效库**：可按镜头类型在 `assemble.py` 里混入环境音效。
-- **转场**：当前是硬切；需要淡入淡出可在 `assemble.py` 的 ffmpeg 命令里加 `xfade`。
+- **项目许可证：MIT**，见 [`LICENSE`](LICENSE)。MIT 仅适用于本项目自身的代码，**不覆盖任何第三方组件与模型权重**。
+- **作者 / 署名**：B站：弑神者十香 · github：canglongfei。
+- **第三方组件**：ComfyUI、ffmpeg、imageio-ffmpeg、edge-tts、OpenCV、numpy、websocket-client、requests 等，许可与用途见 [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)。
+- **模型权重不随仓库分发**：MiniMax H3、Qwen、LoRA、超分模型等需用户自行下载，并自行确认各自的许可与使用条款。

@@ -31,6 +31,13 @@
       "dense_backend": "auto"
     }
   },
+  "hardware": {
+    "profile": "rdna3_mid",
+    "backend": "rocm",
+    "max_batch_5s": 2,
+    "max_batch_short": 5,
+    "max_frames_warn": 180
+  },
   "paths": {
     "refs": "refs",
     "output": "../ComfyUI/output/novel",
@@ -53,7 +60,6 @@
     "female_voice": "aisjinger",
     "bg_volume": 0.3,
     "tts_volume": 1.0,
-    "duck": true,
     "loudnorm": -16,
     "sharpen": true,
     "unsharp": "5:5:0.5:5:5:0.0",
@@ -71,7 +77,6 @@
       "app_id": "YOUR_APP_ID_HERE",
       "api_key": "YOUR_API_KEY_HERE",
       "api_secret": "YOUR_API_SECRET_HERE",
-      "api_password": "YOUR_API_PASSWORD_HERE",
       "api": "v2",
       "speed": 50,
       "narrator_speed": 46,
@@ -83,7 +88,6 @@
       "voice": "zh-CN-XiaoxiaoNeural",
       "narrator_voice": "zh-CN-YunjianNeural",
       "female_voice": "zh-CN-XiaoxiaoNeural",
-      "rate": "+10%",
       "narrator_rate": "+0%"
     }
   },

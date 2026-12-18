@@ -1,0 +1,91 @@
+name: Bug 报告
+description: 报告 Novel2Drama 流水线在运行中的错误、崩溃或异常行为
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量提供可复现的信息，便于定位问题。
+
+        **口径提醒**：本项目仅对 AMD RX 7900 XT 20G（gfx1100）做过深度实测，其他型号为
+        「分档兼容、未完全验证」，N 卡仅提供基础设施、不做性能承诺。请如实填写硬件与配置，
+        不要推测或估计。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简要描述问题是什么、在什么操作下出现、影响范围
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序列出如何复现该问题（可从打开哪个 bat / 运行哪条命令开始）
+      placeholder: |
+        1. 启动 ComfyUI（端口 8188）
+        2. 运行 run_batch.py --shots shots.json --start 1 --end 2
+        3. 观察输出/日志
+        4. 出现……
+    validations:
+      required: true
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: 期望结果 / 实际结果
+      description: 分别描述期望发生什么、实际发生了什么
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: 粘贴关键日志片段（pipeline/logs/ 下对应日志，或 GUI 实时日志中的关键行）。可先做脱敏
+    validations:
+      required: false
+  - type: input
+    id: gpu-model
+    attributes:
+      label: GPU 型号
+      description: 例如 AMD Radeon RX 7900 XT；N 卡请注明具体型号
+    validations:
+      required: true
+  - type: input
+    id: vram
+    attributes:
+      label: 显存
+      description: 例如 20 GB。不确定可写估算值并注明
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: 驱动 / ROCm / ComfyUI 版本
+      description: 请分别填写显卡驱动（或 ROCm）版本、ComfyUI 版本、Python 版本
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: 硬件档位
+      description: 使用的 profile（config.json → hardware.profile 或 --profile）
+      options:
+        - rdna3_high
+        - rdna3_mid
+        - rdna3_low
+        - nvidia_infra
+        - 未设置 / 不确定
+    validations:
+      required: true
+  - type: dropdown
+    id: is-nvidia
+    attributes:
+      label: 是否 N 卡
+      description: 用于区分 AMD 专属加速（FA/SLA）不可用的 N 卡场景
+      options:
+        - "否（AMD 显卡）"
+        - "是（NVIDIA 显卡）"
+    validations:
+      required: true
