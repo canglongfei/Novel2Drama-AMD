@@ -902,7 +902,6 @@ function Get-ComfyProcs {
 
 function Get-ComfyBat {
     $bat = Join-Path $Root '..\AutoLaunch_ComfyUI.bat'
-    if (-not (Test-Path $bat)) { $bat = Join-Path $Root '..\AutoLaunch_ComfyUI.bat' }
     return $bat
 }
 

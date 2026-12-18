@@ -1,5 +1,7 @@
 # Novel2Drama-AMD v2.0 — 小说转短剧流水线（MiniMax H3 / 20G 显存）
 
+[![CI](https://github.com/canglongfei/Novel2Drama-AMD/actions/workflows/ci.yml/badge.svg?branch=v2.0)](https://github.com/canglongfei/Novel2Drama-AMD/actions/workflows/ci.yml)
+
 > 仓库：`Novel2Drama-AMD` ｜ https://github.com/canglongfei/Novel2Drama-AMD
 
 > **开源基线版（2026-12-17 冻结）**：讯飞凭据已清空为占位符；默认路径按 ComfyUI 便携版 `C:\ComfyUI\ai\...` 布局书写，请按本机安装目录修改。仅在 AMD RX 7900XT 20G（gfx1100）上深度实测，其他 7000 系为分档兼容、未完全验证。
@@ -96,7 +98,7 @@ GUI ② 区的「切割文章…（先切长文）」提供同样的功能，份
 C:\ComfyUI\ai\python_embeded\python.exe text_to_json.py --input novel.txt --out shots.json
 ```
 
-分镜提示模板见 `llm_prompt_zh.txt`（**基础模板，可自行修改**）。`shots.json` 的三种常见形状由 `shots_io.py` 自动识别：平铺（推荐）、分块分镜稿（`blocks`）、按场次分组（`scenes`）。字段不完整时会直接提示缺什么，而不是抛 `KeyError`。
+分镜提示模板见 `llm_prompt_zh.example.txt`（**示例模板**；复制为 `llm_prompt_zh.txt` 后自行修改，代码优先读 `llm_prompt_zh.txt`）。`shots.json` 的三种常见形状由 `shots_io.py` 自动识别：平铺（推荐）、分块分镜稿（`blocks`）、按场次分组（`scenes`）。字段不完整时会直接提示缺什么，而不是抛 `KeyError`。
 
 ### 6. 批量生成
 
@@ -249,7 +251,7 @@ pipeline/
   tts_xfyun.py            讯飞 TTS
   preview_tts.py          配音试听
   config.json             配置（占位符模板）
-  llm_prompt_zh.txt       分镜提示模板
+  llm_prompt_zh.example.txt 分镜示例模板（可复制为 llm_prompt_zh.txt）
   shots.example.json      示例分镜
 ```
 

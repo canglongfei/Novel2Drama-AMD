@@ -9,7 +9,7 @@
 小说文本 -> shots.json （本地大模型，OpenAI 兼容 API）
 
 自动探测本地大模型端点（LM Studio:1234 / Ollama:11434），
-用 pipeline/llm_prompt_zh.txt 作为提示词，把小说拆成分镜 JSON。
+用 pipeline/llm_prompt_zh.example.txt（或用户自备 llm_prompt_zh.txt）作为提示词，把小说拆成分镜 JSON。
 小说太长会按段落自动分块，多次调用后合并。
 
 用法：
@@ -329,9 +329,12 @@ def main():
     if not novel:
         raise SystemExit("小说内容为空")
 
-    template = (HERE / "llm_prompt_zh.txt").read_text(encoding="utf-8-sig")
+    prompt_file = HERE / "llm_prompt_zh.txt"
+    if not prompt_file.is_file():
+        prompt_file = HERE / "llm_prompt_zh.example.txt"
+    template = prompt_file.read_text(encoding="utf-8-sig")
     if PLACEHOLDER not in template:
-        raise SystemExit("llm_prompt_zh.txt 里缺少占位符 <<<在这里粘贴小说>>>")
+        raise SystemExit(f"{prompt_file.name} 里缺少占位符 <<<在这里粘贴小说>>>")
 
     cfg = load_config()
     t0 = time.time()

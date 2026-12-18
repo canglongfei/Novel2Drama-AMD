@@ -281,7 +281,7 @@ pipeline/
   tts_xfyun.py           iFlytek TTS
   preview_tts.py         TTS preview
   config.json            configuration (placeholder template)
-  llm_prompt_zh.txt      storyboard prompt template
+  llm_prompt_zh.example.txt  storyboard example template (copy to llm_prompt_zh.txt to customize)
   shots.example.json     example storyboard
 ```
 

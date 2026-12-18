@@ -49,7 +49,7 @@ EXPECTED_ROOT = {
     "build_integrity.py",
     "hw_profile.py",
     "config.json",
-    "llm_prompt_zh.txt",
+    "llm_prompt_zh.example.txt",
     "shots.example.json",
     "LICENSE",
     "NOTICE",
@@ -155,8 +155,8 @@ class TestPrivacy(unittest.TestCase):
                 self.assertIsNone(pattern.search(text), "{0} 残留：{1}".format(label, rel))
 
     def test_llm_prompt_sanitized(self):
-        text = (ROOT / "llm_prompt_zh.txt").read_text(encoding="utf-8-sig")
-        self.assertLess(len(text), 1500, "llm_prompt_zh.txt 仍像完整内部提示词")
+        text = (ROOT / "llm_prompt_zh.example.txt").read_text(encoding="utf-8-sig")
+        self.assertLess(len(text), 1500, "llm_prompt_zh.example.txt 仍像完整内部提示词")
         self.assertNotIn("【节奏：慢、细、多】", text)
         self.assertNotIn("medium close-up", text.lower())
         self.assertIn("<<<在这里粘贴小说>>>", text)

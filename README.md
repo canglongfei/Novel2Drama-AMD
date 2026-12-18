@@ -1,5 +1,7 @@
 # Novel2Drama-AMD v2.0
 
+[![CI](https://github.com/canglongfei/Novel2Drama-AMD/actions/workflows/ci.yml/badge.svg?branch=v2.0)](https://github.com/canglongfei/Novel2Drama-AMD/actions/workflows/ci.yml)
+
 > 基于 ComfyUI + MiniMax H3 的「小说 → 短剧」全自动流水线（AMD RDNA3 优化版）。
 > 完整中文文档见 [README_zh.md](README_zh.md)；配置参考见 [docs/configuration.md](docs/configuration.md)；
 > 常见问题见 [docs/faq.md](docs/faq.md)；英文文档见 [docs/README.en.md](docs/README.en.md)。
@@ -46,3 +48,10 @@
 
 MIT（见 [LICENSE](LICENSE)），仅覆盖本项目代码，不覆盖第三方组件与模型权重。
 作者：B站：弑神者十香 ｜ GitHub：canglongfei（https://github.com/canglongfei/Novel2Drama-AMD）
+
+## 反馈与贡献
+
+- 参与贡献：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全问题：[SECURITY.md](SECURITY.md)
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)
+- 发布包校验：[docs/verification.md](docs/verification.md)

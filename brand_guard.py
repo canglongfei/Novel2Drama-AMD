@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""brand_guard.py — 品牌署名与文件完整性自检（V2.0.0）
+"""brand_guard.py — 品牌署名与文件完整性自检（V2.0.1）
 
 只读检查，不做任何删除、加密、改写或联网行为。
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 AUTHOR_BILI = "弑神者十香"
 AUTHOR_GITHUB = "canglongfei"
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 AUTHOR_LINE = "B站：{0}  |  GitHub：{1}".format(AUTHOR_BILI, AUTHOR_GITHUB)
 
 BASE_DIR = Path(__file__).resolve().parent
