@@ -51,6 +51,7 @@ MIT（见 [LICENSE](LICENSE)），仅覆盖本项目代码，不覆盖第三方�
 作者：B站：弑神者十香 ｜ GitHub：canglongfei（https://github.com/canglongfei/Novel2Drama-AMD）
 
 - ModelScope 模型页（模型名不变，文件/版本随 GitHub 同步）：https://modelscope.cn/models/canglongfei/Novel2Drama-AMD
+- HuggingFace 镜像：https://huggingface.co/kingcanglong/Novel2Drama-AMD （N 卡：https://huggingface.co/kingcanglong/Novel2Drama-NVIDIA-Infra）
 
 ## v2.0.0 功能与体验升级
 
