@@ -26,7 +26,7 @@ from pathlib import Path
 
 AUTHOR_BILI = "弑神者十香"
 AUTHOR_GITHUB = "canglongfei"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 AUTHOR_LINE = "B站：{0}  |  GitHub：{1}".format(AUTHOR_BILI, AUTHOR_GITHUB)
 
 BASE_DIR = Path(__file__).resolve().parent

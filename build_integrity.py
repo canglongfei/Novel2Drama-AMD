@@ -22,7 +22,7 @@ except Exception:
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 BASE_DIR = Path(__file__).resolve().parent
 INTEGRITY_NAME = "integrity.json"
 CORE_FILES = (
