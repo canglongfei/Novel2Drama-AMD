@@ -40,11 +40,11 @@ $script:Timer.Interval = 800
 
 $Form = New-Object System.Windows.Forms.Form
 $Form.Text = '小说转短剧流水线 V2'
-$Form.Size = New-Object System.Drawing.Size(1100, 1060)
-$Form.MinimumSize = New-Object System.Drawing.Size(1000, 820)
+$Form.Size = New-Object System.Drawing.Size(1100, 1100)
+$Form.MinimumSize = New-Object System.Drawing.Size(1000, 860)
 $Form.StartPosition = 'CenterScreen'
 $Form.AutoScroll = $true
-$Form.AutoScrollMinSize = New-Object System.Drawing.Size(1100, 1060)
+$Form.AutoScrollMinSize = New-Object System.Drawing.Size(1100, 1100)
 $Form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $Form.BackColor = [System.Drawing.Color]::FromArgb(243, 245, 250)
 
@@ -99,7 +99,7 @@ $Tip.SetToolTip($Title, '小说转短剧全自动流水线主界面（V2）。')
 
 # ---- 界面缩放（Header 中间，深蓝底上的浅色控件）----
 $LblScale = New-Object System.Windows.Forms.Label
-$LblScale.Text = '界面缩放：'
+$LblScale.Text = '缩放：'
 $LblScale.Location = New-Object System.Drawing.Point(430, 10)
 $LblScale.Size = New-Object System.Drawing.Size(78, 26)
 $LblScale.TextAlign = 'MiddleLeft'
@@ -160,7 +160,7 @@ $G1.Controls.Add($Q1)
 $Tip.SetToolTip($Q1, '① 角色参考图：准备女主/男主参考图，可导入已有照片，或按英文描述让 ComfyUI 生成。')
 
 $LblDesc = New-Object System.Windows.Forms.Label
-$LblDesc.Text = '人物描述（英文）：'
+$LblDesc.Text = '人物描述：'
 $LblDesc.Location = New-Object System.Drawing.Point(15, 24)
 $LblDesc.Size = New-Object System.Drawing.Size(130, 28)
 $LblDesc.AutoEllipsis = $true
@@ -398,7 +398,7 @@ $G2.Controls.Add($ChkOverwrite)
 $Tip.SetToolTip($ChkOverwrite, '勾选后重新生成已存在的镜头；不勾则跳过已生成的镜头，节省时间。')
 
 $LblQual = New-Object System.Windows.Forms.Label
-$LblQual.Text = '画幅/清晰度：'
+$LblQual.Text = '画幅/清晰度'
 $LblQual.Location = New-Object System.Drawing.Point(575, 70)
 $LblQual.Size = New-Object System.Drawing.Size(90, 24)
 $LblQual.AutoEllipsis = $true
@@ -454,7 +454,7 @@ $G2.Controls.Add($LblProg)
 $Tip.SetToolTip($LblProg, '批量生成进度：已生成镜头数 / 分镜总数，与右侧进度条同步。')
 
 $ChkChain = New-Object System.Windows.Forms.CheckBox
-$ChkChain.Text = '跨镜接力（Motion Context）'
+$ChkChain.Text = '跨镜接力（Motion）'
 $ChkChain.Location = New-Object System.Drawing.Point(475, 158)
 $ChkChain.Size = New-Object System.Drawing.Size(205, 24)
 $G2.Controls.Add($ChkChain)
@@ -584,7 +584,7 @@ $G3.Controls.Add($BtnOpenOut)
 $Tip.SetToolTip($BtnOpenOut, '用资源管理器打开输出根目录（默认 ..\ComfyUI\output\novel）。')
 
 $LblVoice = New-Object System.Windows.Forms.Label
-$LblVoice.Text = '台词音色：'
+$LblVoice.Text = '台词音色'
 $LblVoice.Location = New-Object System.Drawing.Point(15, 70)
 $LblVoice.Size = New-Object System.Drawing.Size(75, 24)
 $LblVoice.AutoEllipsis = $true
@@ -599,7 +599,7 @@ $G3.Controls.Add($CmbVoice)
 $Tip.SetToolTip($CmbVoice, '台词（对白）所用音色，按配音引擎列出可选音色。')
 
 $LblNarr = New-Object System.Windows.Forms.Label
-$LblNarr.Text = '旁白音色：'
+$LblNarr.Text = '旁白音色'
 $LblNarr.Location = New-Object System.Drawing.Point(307, 70)
 $LblNarr.Size = New-Object System.Drawing.Size(75, 24)
 $LblNarr.AutoEllipsis = $true
@@ -614,7 +614,7 @@ $G3.Controls.Add($CmbNarr)
 $Tip.SetToolTip($CmbNarr, '旁白所用音色，通常选沉稳男声。')
 
 $LblFemale = New-Object System.Windows.Forms.Label
-$LblFemale.Text = '女主音色：'
+$LblFemale.Text = '女主音色'
 $LblFemale.Location = New-Object System.Drawing.Point(599, 70)
 $LblFemale.Size = New-Object System.Drawing.Size(75, 24)
 $LblFemale.AutoEllipsis = $true
@@ -629,7 +629,7 @@ $G3.Controls.Add($CmbFemale)
 $Tip.SetToolTip($CmbFemale, '女主台词所用音色，默认选温柔女声。')
 
 $LblTtsHint = New-Object System.Windows.Forms.Label
-$LblTtsHint.Text = '背景30% / 人声处自动闪避'
+$LblTtsHint.Text = '背景30% · 自动闪避'
 $LblTtsHint.Location = New-Object System.Drawing.Point(891, 70)
 $LblTtsHint.Size = New-Object System.Drawing.Size(154, 24)
 $LblTtsHint.ForeColor = [System.Drawing.Color]::DimGray
@@ -638,7 +638,7 @@ $G3.Controls.Add($LblTtsHint)
 $Tip.SetToolTip($LblTtsHint, '配音混音规则：背景音乐压到 30%，人声出现处自动闪避。')
 
 $LblEngine = New-Object System.Windows.Forms.Label
-$LblEngine.Text = '配音引擎：'
+$LblEngine.Text = '配音引擎'
 $LblEngine.Location = New-Object System.Drawing.Point(15, 104)
 $LblEngine.Size = New-Object System.Drawing.Size(75, 24)
 $LblEngine.AutoEllipsis = $true
