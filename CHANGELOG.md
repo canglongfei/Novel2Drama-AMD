@@ -33,5 +33,7 @@
 
 ## Unreleased
 
+- 长镜头扩展验证：243 帧（10.1s）成功，216s / 1.59MB，无 OOM（7900 XT，FA 开，2026-12-19）
+
 - 增加 GitHub Actions 离线测试 CI
 - 增加 CONTRIBUTING / SECURITY / PR 模板 / 发布包校验说明
