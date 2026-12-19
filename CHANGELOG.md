@@ -6,6 +6,7 @@
 - 移除 GUI `Get-ComfyBat` 重复冗余行
 - 新增 GitHub Actions 离线测试 CI、CONTRIBUTING、SECURITY、PR 模板、发布包校验文档
 - README 增加 CI badge 与“反馈与贡献”入口；版本号统一为 v2.0.1
+- 修复非中文 Windows 控制台下 brand_guard/build_integrity 中文输出崩溃（CI）
 - 7900 XT 长镜头实测：192 帧（8s，FA 开）成功，165s / 1.36MB，无 OOM
 
 ## v2.0.0（2026-12-18）
