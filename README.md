@@ -6,6 +6,11 @@
 > 完整中文文档见 [README_zh.md](README_zh.md)；配置参考见 [docs/configuration.md](docs/configuration.md)；
 > 常见问题见 [docs/faq.md](docs/faq.md)；英文文档见 [docs/README.en.md](docs/README.en.md)。
 
+## 在线展示
+
+- 提示词速查卡 / 作品画廊 / RAG 问答：<https://novel2drama-amd-prompts.pages.dev>
+- 展示站当前基于 v2.0.0 内容，v2.0.1 更新中；版本与资产以 GitHub Release 为准。
+
 ## 这条流水线做什么
 
 小说 txt → 本地大模型拆成分镜 `shots.json` → ComfyUI 逐镜头生成视频 → 拼接 + 字幕（可选 TTS 配音、烧字幕、超分）→ 成片。
