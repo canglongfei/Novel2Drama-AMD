@@ -1,0 +1,8 @@
+{
+  "name": "example_logger",
+  "version": "0.1.0",
+  "api_version": 1,
+  "entry": "plugin.py",
+  "license": "MIT",
+  "description": "示例插件：加载与批次结束时打印日志"
+}

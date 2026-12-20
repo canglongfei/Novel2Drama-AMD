@@ -18,7 +18,7 @@
 - `profiles/` 四档硬件配置（`rdna3_high/mid/low`、`nvidia_infra`）与 `hw_profile.py --detect`
 - GUI「硬件档位」下拉，联动 FA/SLA 与批次保护
 - `docs/`：FAQ、配置参考、兼容矩阵、发布说明、英文 README
-- `THIRD_PARTY_LICENSES.md`、Issue 模板；59 项离线测试（无 GPU）
+- `THIRD_PARTY_LICENSES.md`、Issue 模板；63 项离线测试（无 GPU）
 - `--profile` 命令行覆盖；SLA 节点缺失自动降级
 
 ### 变更
@@ -38,6 +38,8 @@
 - GitHub/魔搭/HF/展示站互链；CI/文档收口
 
 ## Unreleased
+
+- 新增 `plugin_loader.py` + `plugins/` 插件基座（manifest/许可校验、hook、默认不加载；4 项测试，总 63）
 
 - 新增 `doctor.py` 一键环境自检（Python/配置/端口/ffmpeg/磁盘/档位；离线 4 项测试）
 
