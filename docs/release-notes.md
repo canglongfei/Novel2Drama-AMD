@@ -10,6 +10,9 @@
 - 243 帧长镜头（10.1s）实测数据纳入正式文档：216s / 1.59MB / 无 OOM（7900 XT 20G，FA 开）。
 - 展示站（提示词速查卡/作品画廊/RAG 问答）与 HuggingFace 镜像互链。
 - CI/文档收口；模型名保持 Novel2Drama-AMD 不变。
+- 新增 doctor.py 一键环境自检（Python/配置/端口/ffmpeg/磁盘/档位，离线），测试总数 55→63。
+- 新增 clean-room 插件基座 plugin_loader.py + plugins/（manifest/许可校验、hook、默认不加载）。
+- QW-1/QW-4：--dry-run 不要求参考图存在且遍历全部镜头；缺参考图给可读错误；磁盘检测失败显式告警。
 
 ## 0. v2.0.1 变更（本次）
 
