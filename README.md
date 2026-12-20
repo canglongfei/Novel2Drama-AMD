@@ -41,7 +41,8 @@
 | `text_to_json.py` / `split_novel.py` | 小说拆分镜 / 长文切分 |
 | `assemble.py` | 拼接 + 字幕 + 配音 |
 | `hw_profile.py` / `profiles/` | 硬件档位工具与档位定义 |
-| `tests/` | 离线自检（55 项，无需 GPU） |
+| `doctor.py` | 一键环境自检（Python/配置/端口/ffmpeg/磁盘/档位，离线） |
+| `tests/` | 离线自检（59 项，无需 GPU） |
 | `docs/` | FAQ、配置参考、兼容矩阵、发布说明、英文 README |
 | `THIRD_PARTY_LICENSES.md` | 第三方组件与许可 |
 <img width="1873" height="1809" alt="524c98db-5953-4997-a03f-98d598b6df90" src="https://github.com/user-attachments/assets/cd129b7a-bf01-46cf-a26f-76785dbead9b" />

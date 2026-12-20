@@ -18,7 +18,7 @@
 - `profiles/` 四档硬件配置（`rdna3_high/mid/low`、`nvidia_infra`）与 `hw_profile.py --detect`
 - GUI「硬件档位」下拉，联动 FA/SLA 与批次保护
 - `docs/`：FAQ、配置参考、兼容矩阵、发布说明、英文 README
-- `THIRD_PARTY_LICENSES.md`、Issue 模板；55 项离线测试（无 GPU）
+- `THIRD_PARTY_LICENSES.md`、Issue 模板；59 项离线测试（无 GPU）
 - `--profile` 命令行覆盖；SLA 节点缺失自动降级
 
 ### 变更
@@ -38,6 +38,8 @@
 - GitHub/魔搭/HF/展示站互链；CI/文档收口
 
 ## Unreleased
+
+- 新增 `doctor.py` 一键环境自检（Python/配置/端口/ffmpeg/磁盘/档位；离线 4 项测试）
 
 - 1K 界面底部裁切修复：窗口基准高度 1060→1100，底部标签文本缩短/适配（最底部状态条不再被挤出）
 

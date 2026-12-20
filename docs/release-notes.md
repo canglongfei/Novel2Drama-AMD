@@ -15,7 +15,7 @@
 
 - 提示词模板改名：`llm_prompt_zh.txt` → **`llm_prompt_zh.example.txt`**（示例，不是完整内部提示词）；代码优先读 `llm_prompt_zh.txt`，缺失时回退示例。
 - 移除 `pipeline_gui.ps1` 中 `Get-ComfyBat` 的重复冗余行。
-- 新增 GitHub Actions 离线测试 CI（windows-latest × Python 3.10/3.12，55 项，无需 GPU/ComfyUI）。
+- 新增 GitHub Actions 离线测试 CI（windows-latest × Python 3.10/3.12，59 项，无需 GPU/ComfyUI）。
 - 新增 `CONTRIBUTING.md`、`SECURITY.md`、`CHANGELOG.md`、PR 模板、`docs/verification.md`；README 增加 CI badge 与贡献入口。
 - 版本号统一为 **v2.0.1**。
 - 修复：非中文 Windows 控制台下 `brand_guard.py` / `build_integrity.py` 打印中文崩溃（GitHub Actions CI 失败原因）；stdout/stderr 强制 UTF-8，CI 设 `PYTHONIOENCODING=utf-8`。
