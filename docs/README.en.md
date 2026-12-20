@@ -75,8 +75,9 @@ refined through **15E (1.5 billion) tokens iterated**.
 
 > **Performance note:** the only measured result is on **RX 7900 XT 20G** — a roughly 5-second
 > shot at 768×512, 4 steps, in about 2.5–3 minutes, using ~18.3–18.6 GB VRAM (leaving 2–3 GB).
-> Long shots also passed on this card: 192 frames (8 s) at 165 s / 1.36 MB and 243 frames
-> (10.1 s) at 216 s / 1.59 MB, FA enabled, no OOM. **No other hardware is measured**; treat every
+> Long shots also passed on this card: 192 frames (8 s) at 165 s / 1.36 MB, 243 frames
+> (10.1 s) at 216 s / 1.59 MB, and 294 frames (12.2 s) at 345 s / 2.00 MB, FA enabled, no OOM.
+> **No other hardware is measured**; treat every
 > other number as unverified.
 
 ---
@@ -345,8 +346,8 @@ pipeline/
   `SECURITY.md`, `CHANGELOG.md`, PR templates and `docs/verification.md`; version pinned to v2.0.1;
   fixed a non-Chinese Windows console crash caused by Chinese output in `brand_guard.py` /
   `build_integrity.py`.
-- **v2.0.2 (pre-release candidate, planned 2026-12-26):** 243-frame long-shot test data folded into
-  the release notes (243 frames / 10.1 s, 216 s, 1.59 MB, FA on, no OOM on 7900 XT 20G); fixed a
+- **v2.0.2 (pre-release candidate, planned 2026-12-26):** 192/243/294-frame long-shot test data folded into
+  the release notes (192 frames 8s 165s/1.36MB, 243 frames 10.1s 216s/1.59MB, 294 frames 12.2s 345s/2.00MB; FA on, no OOM on 7900 XT 20G); fixed a
   GUI bottom-crop at 1K resolution (base window height 1060 → 1100); showcase site and Hugging Face
   mirror cross-linked; CI and documentation tidied.
 
