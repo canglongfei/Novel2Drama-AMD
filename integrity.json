@@ -2,7 +2,7 @@
   "project": "Novel2Drama Pipeline",
   "version": "2.0.2",
   "algorithm": "sha256",
-  "generated_at": "2026-12-19T09:18:35Z",
+  "generated_at": "2026-12-20T08:51:56Z",
   "files": [
     {
       "path": "run_batch.py",
