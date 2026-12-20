@@ -119,6 +119,7 @@ def wait_cool(config, logf):
     probe = g.get("probe")
     pause = float(g.get("pause_temp", 88))
     resume = float(g.get("resume_temp", 75))
+    max_wait = float(g.get("max_wait_sec", 1800))
     temp = read_gpu_temp(probe)
     if temp is None:
         log("温度传感器不可读（需要管理员运行 TempGuard），本轮跳过温度等待", logf)
@@ -126,13 +127,22 @@ def wait_cool(config, logf):
     if temp < pause:
         return
     log(f"GPU {temp:.1f}C >= {pause}C，【GPU过热暂停】排队等待，降到 {resume}C 自动继续...", logf)
+    waited = 0.0
+    next_report = 0.0
     while True:
         time.sleep(30)
+        waited += 30
         temp = read_gpu_temp(probe)
         if temp is None or temp <= resume:
             log(f"【GPU过热暂停解除】GPU 降到 {temp}C，继续生成", logf)
             return
-        log(f"【GPU过热暂停】等待降温：{temp:.1f}C", logf)
+        if waited >= max_wait:
+            log(f"【GPU过热超时】已停止整批，请人工降温后用 --start 续跑"
+                f"（已等待 {waited:.0f}s，上限 {max_wait:.0f}s，当前 {temp:.1f}C）", logf)
+            return 2
+        if waited >= next_report:
+            log(f"【GPU过热暂停】等待降温：{temp:.1f}C（已等待 {waited:.0f}s / 上限 {max_wait:.0f}s）", logf)
+            next_report += 120
 
 
 # 这些“柔光/胶片”词是朦胧感的直接来源：H3 会老老实实拍柔、拍浅景深
@@ -520,6 +530,38 @@ def submit(config, prompt, logf):
         raise RuntimeError(f"ComfyUI 拒绝任务: HTTP {e.code}\n{detail}")
 
 
+def _prompt_in_queue(url, prompt_id):
+    """返回 (in_queue, queue_ok)：queue_ok=False 表示 /queue 不可用。"""
+    try:
+        q = http_json(url + "/queue", timeout=10)
+    except Exception:
+        return False, False
+    for key in ("queue_running", "queue_pending"):
+        for item in q.get(key) or []:
+            pid = item.get("prompt_id") if isinstance(item, dict) else item
+            if pid == prompt_id:
+                return True, True
+    return False, True
+
+
+def _wait_queue_cleared(config, prompt_id, logf, timeout=30.0):
+    """超时中断后，确认该 prompt_id 从 ComfyUI /queue 消失再返回；/queue 不可用则退化短暂等待。"""
+    url = config["comfy_url"].rstrip("/")
+    t0 = time.time()
+    log(f"等待队列清空…{prompt_id}", logf)
+    while time.time() - t0 < timeout:
+        in_queue, ok = _prompt_in_queue(url, prompt_id)
+        if not ok:
+            log("等待队列清空…/queue 不可用，退化为短暂等待", logf)
+            time.sleep(0.8)
+            return
+        if not in_queue:
+            log("等待队列清空…该 prompt 已不在队列中", logf)
+            return
+        time.sleep(0.5 + random.random() * 0.5)
+    log(f"等待队列清空…{timeout:.0f}s 后 {prompt_id} 仍在队列，不再等待", logf)
+
+
 def wait_done(config, prompt_id, logf):
     url = config["comfy_url"].rstrip("/")
     poll = float(config.get("guard", {}).get("poll_sec", 5))
@@ -531,6 +573,7 @@ def wait_done(config, prompt_id, logf):
                 http_json(url + "/interrupt", {})
             except Exception:
                 pass
+            _wait_queue_cleared(config, prompt_id, logf)
             raise TimeoutError(f"超过 {timeout:.0f}s 未完成，已发送 /interrupt")
         time.sleep(poll)
         try:
@@ -552,13 +595,39 @@ def wait_done(config, prompt_id, logf):
             return e
 
 
-def collect_output(config, shot, logf):
+def collect_output(config, shot, logf, nonce=""):
     root = Path(config["comfy_root"])
     src_dir = root / "output" / "video" / "novel" / shot["_project"]
     files = sorted(src_dir.glob(f"shot_{shot['id']}_*.mp4"), key=os.path.getmtime)
     if not files:
         raise RuntimeError(f"没有找到输出文件: {src_dir}\\shot_{shot['id']}_*.mp4")
-    src = files[-1]
+
+    def pick_nonempty(cands):
+        for f in reversed(cands):
+            try:
+                size = f.stat().st_size
+            except OSError:
+                size = -1
+            if size > 0:
+                return f
+            log(f"警告：{f.name} 大小为 0（可能是半成品），继续找候选", logf)
+        return None
+
+    if nonce:
+        # 本次带 nonce：优先匹配文件名含该 nonce 的产物，避免取到上一次残留/半成品
+        matched = [f for f in files if nonce in f.name]
+        if matched:
+            src = pick_nonempty(matched)
+            if src is None:
+                log("警告：文件名含本次 nonce 的产物均为空，回退取 mtime 最新可用产物", logf)
+                src = pick_nonempty(files)
+        else:
+            log(f"警告：未找到文件名含本次 nonce 的输出，回退按 mtime 最新选取", logf)
+            src = pick_nonempty(files)
+    else:
+        src = pick_nonempty(files)
+    if src is None:
+        raise RuntimeError(f"输出文件均为空（0 字节）：{src_dir}\\shot_{shot['id']}_*.mp4")
     dst_dir = Path(config["paths"]["output"]) / shot["_project"]
     dst_dir.mkdir(parents=True, exist_ok=True)
     dst = dst_dir / f"shot_{shot['id']}.mp4"
@@ -738,11 +807,12 @@ def main():
             return 2
         ref_names = ensure_refs(config, shot, logf, allow_missing=args.dry_run)
         prev_video = prev_path if (args.chain and prev_path and Path(prev_path).is_file()) else None
+        nonce = datetime.now().strftime("%H%M%S_%f") if args.overwrite else ""
         prompt, seed, length = build_prompt(config, shot, ref_names,
                                             prev_video=prev_video,
                                             context_len=args.chain_context,
                                             logf=logf,
-                                            nonce=datetime.now().strftime("%H%M%S_%f") if args.overwrite else "")
+                                            nonce=nonce)
         if prev_video:
             log(f"  接力：从 {Path(prev_video).name} 取尾帧 {args.chain_context} 帧", logf)
         log(f"镜头 {sid}: seed={seed} frames={length} refs={','.join(ref_names)}", logf)
@@ -760,7 +830,13 @@ def main():
             print(json.dumps(prompt, ensure_ascii=False, indent=2))
             continue
 
-        wait_cool(config, logf)
+        rc = wait_cool(config, logf)
+        if rc:
+            if not args.keep_loaded:
+                free_comfy_memory(config["comfy_url"])
+                log("已请求 ComfyUI 释放模型/内存", logf)
+            log("批处理因 GPU 过热超时停止，请人工降温后用 --start 续跑", logf)
+            return 2
         last_err = None
         for attempt in range(1, 3):
             try:
@@ -768,7 +844,7 @@ def main():
                 pid = submit(config, prompt, logf)
                 log(f"已排队 {pid}（第 {attempt} 次）", logf)
                 e = wait_done(config, pid, logf)
-                out = collect_output(config, shot, logf)
+                out = collect_output(config, shot, logf, nonce=nonce)
                 fg = free_gb(dst_dir)
                 if fg < 0:
                     log("警告：磁盘余量检测失败（重试后），本次跳过磁盘保护", logf)

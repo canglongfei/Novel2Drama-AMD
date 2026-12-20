@@ -39,6 +39,8 @@
 
 ## Unreleased
 
+- QW-2/QW-3/QW-5：GPU 过热等待上限；超时后等 ComfyUI 队列清空再重试；产物按 nonce 精确匹配并跳过 0 字节半成品
+
 - QW-1/QW-4：dry-run 不再要求参考图存在且遍历全部镜头；缺参考图给可读中文错误；磁盘检测失败显式告警（不再静默跳过）
 
 - 新增 `plugin_loader.py` + `plugins/` 插件基座（manifest/许可校验、hook、默认不加载；4 项测试，总 63）
