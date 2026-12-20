@@ -39,6 +39,8 @@
 
 ## Unreleased
 
+- QW-1/QW-4：dry-run 不再要求参考图存在且遍历全部镜头；缺参考图给可读中文错误；磁盘检测失败显式告警（不再静默跳过）
+
 - 新增 `plugin_loader.py` + `plugins/` 插件基座（manifest/许可校验、hook、默认不加载；4 项测试，总 63）
 
 - 新增 `doctor.py` 一键环境自检（Python/配置/端口/ffmpeg/磁盘/档位；离线 4 项测试）

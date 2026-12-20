@@ -472,7 +472,7 @@ def build_prompt(config, shot, ref_names, prev_video=None, context_len=22, logf=
     return p, seed, length
 
 
-def ensure_refs(config, shot, logf):
+def ensure_refs(config, shot, logf, allow_missing=False):
     """支持多张参考图：character_ref / ref_image 可以是逗号分隔列表。
     返回 ComfyUI input 里的文件名列表，最多 3 张。"""
     comfy_input = Path(config["comfy_root"]) / "input"
@@ -502,6 +502,9 @@ def ensure_refs(config, shot, logf):
         if (not dst.exists()) or dst.stat().st_mtime != p.stat().st_mtime:
             shutil.copy2(p, dst)
         out.append(dst.name)
+    if not out and allow_missing:
+        log("警告：dry-run 模式下参考图缺失，使用占位名继续预检", logf)
+        return ["novel_ref_missing.png"]
     if not out:
         raise RuntimeError("没有任何可用的参考图（所有参考图文件都缺失）")
     return out
@@ -689,7 +692,10 @@ def main():
     min_free = float(config.get("guard", {}).get("min_free_gb", 20))
     out_root = Path(config["paths"]["output"])
     fg = free_gb(out_root)
-    log(f"磁盘保护：输出盘剩余 {fg:.1f}GB，低于 {min_free:.0f}GB 会停止整批", logf)
+    if fg < 0:
+        log("警告：磁盘余量检测失败（输出路径不存在/权限不足），本次跳过磁盘保护", logf)
+    else:
+        log(f"磁盘保护：输出盘剩余 {fg:.1f}GB，低于 {min_free:.0f}GB 会停止整批", logf)
     if 0 <= fg < min_free:
         log(f"【磁盘保护】剩余 {fg:.1f}GB < {min_free:.0f}GB，已停止，避免写爆磁盘", logf)
         return 2
@@ -725,10 +731,12 @@ def main():
             continue
 
         fg = free_gb(dst_dir)
+        if fg < 0:
+            log("警告：磁盘余量检测失败（镜头前），本次跳过磁盘保护", logf)
         if 0 <= fg < min_free:
             log(f"【磁盘保护】镜头 {sid} 前剩余 {fg:.1f}GB < {min_free:.0f}GB，停止整批", logf)
             return 2
-        ref_names = ensure_refs(config, shot, logf)
+        ref_names = ensure_refs(config, shot, logf, allow_missing=args.dry_run)
         prev_video = prev_path if (args.chain and prev_path and Path(prev_path).is_file()) else None
         prompt, seed, length = build_prompt(config, shot, ref_names,
                                             prev_video=prev_video,
@@ -750,7 +758,7 @@ def main():
 
         if args.dry_run:
             print(json.dumps(prompt, ensure_ascii=False, indent=2))
-            break
+            continue
 
         wait_cool(config, logf)
         last_err = None
@@ -762,6 +770,8 @@ def main():
                 e = wait_done(config, pid, logf)
                 out = collect_output(config, shot, logf)
                 fg = free_gb(dst_dir)
+                if fg < 0:
+                    log("警告：磁盘余量检测失败（重试后），本次跳过磁盘保护", logf)
                 if 0 <= fg < min_free:
                     log(f"【磁盘保护】镜头 {sid} 完成后剩余 {fg:.1f}GB < {min_free:.0f}GB，"
                         f"停止整批（已保留已完成镜头）", logf)
@@ -789,4 +799,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (RuntimeError, KeyError) as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        sys.exit(2)
