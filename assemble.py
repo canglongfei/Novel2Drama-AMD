@@ -37,10 +37,27 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from shots_io import ShotsFormatError, load_shots  # noqa: E402
 
-CFG = json.load(open(HERE / "config.json", encoding="utf-8-sig"))
-TTS = CFG.get("tts", {})
-EDGE_CFG = TTS.get("edge", {})
-XF_CFG = TTS.get("xfyun", {})
+# 配置惰性加载：import 时不再读 config.json；main() 里按 --config 读取。
+CFG = {}
+TTS = {}
+EDGE_CFG = {}
+XF_CFG = {}
+
+
+def load_config(path=None):
+    """读取配置并刷新全局 CFG/TTS/EDGE_CFG/XF_CFG；失败给中文提示。"""
+    global CFG, TTS, EDGE_CFG, XF_CFG
+    p = Path(path) if path else (HERE / "config.json")
+    try:
+        CFG = json.load(open(p, encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise SystemExit(f"找不到配置文件：{p}，请检查路径或用 --config 指定")
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"配置文件不是合法 JSON：{p}（{exc}）")
+    TTS = CFG.get("tts", {}) or {}
+    EDGE_CFG = TTS.get("edge", {}) or {}
+    XF_CFG = TTS.get("xfyun", {}) or {}
+    return CFG
 
 
 def log(*a):
@@ -432,8 +449,15 @@ def plan_shot(segs, dur, lead, max_atempo):
     return factor, placed, overflow
 
 
-def main():
+def main(argv=None):
+    # 先解析 --config，再加载配置（参数默认值依赖 config.tts）
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--config", default=str(HERE / "config.json"))
+    known, _ = pre.parse_known_args(argv)
+    load_config(known.config)
+
     ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=str(HERE / "config.json"), help="配置文件路径")
     ap.add_argument("--shots", default="shots.example.json")
     ap.add_argument("--project", default="")
     ap.add_argument("--burn", action="store_true", help="burn subtitles into video (needs libass)")

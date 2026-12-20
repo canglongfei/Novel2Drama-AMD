@@ -18,7 +18,7 @@
 - `profiles/` 四档硬件配置（`rdna3_high/mid/low`、`nvidia_infra`）与 `hw_profile.py --detect`
 - GUI「硬件档位」下拉，联动 FA/SLA 与批次保护
 - `docs/`：FAQ、配置参考、兼容矩阵、发布说明、英文 README
-- `THIRD_PARTY_LICENSES.md`、Issue 模板；63 项离线测试（无 GPU）
+- `THIRD_PARTY_LICENSES.md`、Issue 模板；65 项离线测试（无 GPU）
 - `--profile` 命令行覆盖；SLA 节点缺失自动降级
 
 ### 变更
@@ -38,6 +38,8 @@
 - GitHub/魔搭/HF/展示站互链；CI/文档收口
 
 ## Unreleased
+
+- QW-10：`assemble.py` 配置改为惰性加载并支持 `--config`，缺配置给中文提示（测试 65 项）
 
 - QW-2/QW-3/QW-5：GPU 过热等待上限；超时后等 ComfyUI 队列清空再重试；产物按 nonce 精确匹配并跳过 0 字节半成品
 

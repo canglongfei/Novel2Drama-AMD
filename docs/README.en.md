@@ -71,7 +71,7 @@ refined through **15E (1.5 billion) tokens iterated**.
 - **Assembly and subtitles** — concat, `.srt` generation, optional burned-in subtitles, and
   optional sharpening / 2× upscaling.
 - **Hardware tiers** — four profiles plus a GUI dropdown and a conservative VRAM/GPU detector.
-- **Offline self-tests** — 63 tests that run without a GPU or ComfyUI, wired into CI.
+- **Offline self-tests** — 65 tests that run without a GPU or ComfyUI, wired into CI.
 
 > **Performance note:** the only measured result is on **RX 7900 XT 20G** — a roughly 5-second
 > shot at 768×512, 4 steps, in about 2.5–3 minutes, using ~18.3–18.6 GB VRAM (leaving 2–3 GB).
@@ -342,7 +342,7 @@ pipeline/
 ## Version notes
 
 - **v2.0.1 (released):** prompt template renamed to `llm_prompt_zh.example.txt`; added an offline
-  GitHub Actions test suite (63 tests, no GPU/ComfyUI needed); added `CONTRIBUTING.md`,
+  GitHub Actions test suite (65 tests, no GPU/ComfyUI needed); added `CONTRIBUTING.md`,
   `SECURITY.md`, `CHANGELOG.md`, PR templates and `docs/verification.md`; version pinned to v2.0.1;
   fixed a non-Chinese Windows console crash caused by Chinese output in `brand_guard.py` /
   `build_integrity.py`.
