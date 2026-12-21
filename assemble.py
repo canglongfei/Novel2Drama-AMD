@@ -49,7 +49,8 @@ def load_config(path=None):
     global CFG, TTS, EDGE_CFG, XF_CFG
     p = Path(path) if path else (HERE / "config.json")
     try:
-        CFG = json.load(open(p, encoding="utf-8-sig"))
+        with open(p, encoding="utf-8-sig") as fh:
+            CFG = json.load(fh)
     except FileNotFoundError:
         raise SystemExit(f"找不到配置文件：{p}，请检查路径或用 --config 指定")
     except json.JSONDecodeError as exc:
