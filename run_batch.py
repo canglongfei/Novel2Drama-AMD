@@ -482,6 +482,10 @@ def build_prompt(config, shot, ref_names, prev_video=None, context_len=22, logf=
     return p, seed, length
 
 
+# 本次批次实际使用的 novel_ref_* 文件名集合；批次结束时据此清理 input 下陈旧参考图。
+_USED_REFS = set()
+
+
 def ensure_refs(config, shot, logf, allow_missing=False):
     """支持多张参考图：character_ref / ref_image 可以是逗号分隔列表。
     返回 ComfyUI input 里的文件名列表，最多 3 张。"""
@@ -503,7 +507,10 @@ def ensure_refs(config, shot, logf, allow_missing=False):
         # If the file is already inside ComfyUI/input, use its relative path.
         try:
             rel = p.resolve().relative_to(comfy_input.resolve())
-            out.append(str(rel).replace("\\", "/"))
+            used = str(rel).replace("\\", "/")
+            out.append(used)
+            if Path(used).name.startswith("novel_ref_"):
+                _USED_REFS.add(used)
             continue
         except ValueError:
             pass
@@ -511,13 +518,38 @@ def ensure_refs(config, shot, logf, allow_missing=False):
         dst = comfy_input / f"novel_ref_{p.stem}{p.suffix}"
         if (not dst.exists()) or dst.stat().st_mtime != p.stat().st_mtime:
             shutil.copy2(p, dst)
+        _USED_REFS.add(dst.name)
         out.append(dst.name)
     if not out and allow_missing:
         log("警告：dry-run 模式下参考图缺失，使用占位名继续预检", logf)
+        _USED_REFS.add("novel_ref_missing.png")
         return ["novel_ref_missing.png"]
     if not out:
         raise RuntimeError("没有任何可用的参考图（所有参考图文件都缺失）")
     return out
+
+
+def cleanup_refs(comfy_input, used_names, logf):
+    """清理 ComfyUI/input 下本批次未使用的陈旧 novel_ref_* 参考图。
+
+    只删除前缀为 novel_ref_ 的普通文件（非递归、不碰其他文件），返回删除数量。
+    """
+    comfy_input = Path(comfy_input)
+    if not comfy_input.is_dir():
+        return 0
+    used = set(used_names or ())
+    removed = 0
+    for f in comfy_input.glob("novel_ref_*"):
+        if not f.is_file() or f.name in used:
+            continue
+        try:
+            f.unlink()
+            removed += 1
+        except OSError as exc:
+            log(f"警告：清理陈旧参考图失败 {f.name}：{exc}", logf)
+    if removed:
+        log(f"已清理 {removed} 个陈旧 novel_ref_* 参考图", logf)
+    return removed
 
 
 def submit(config, prompt, logf):
@@ -790,88 +822,95 @@ def main():
             except Exception:
                 log("警告：SLA 节点未注册，已自动关闭 SLA 稀疏加速", logf)
                 gen["sla"]["enabled"] = False
-    for shot in shots:
-        sid = shot["id"]
-        dst_dir = Path(config["paths"]["output"]) / project
-        dst = dst_dir / f"shot_{sid}.mp4"
-        if dst.exists() and not args.overwrite:
-            log(f"跳过 {sid}（已存在 {dst}）", logf)
-            prev_path = dst
-            continue
+    _USED_REFS.clear()
+    try:
+        for shot in shots:
+            sid = shot["id"]
+            dst_dir = Path(config["paths"]["output"]) / project
+            dst = dst_dir / f"shot_{sid}.mp4"
+            if dst.exists() and not args.overwrite:
+                log(f"跳过 {sid}（已存在 {dst}）", logf)
+                prev_path = dst
+                continue
 
-        fg = free_gb(dst_dir)
-        if fg < 0:
-            log("警告：磁盘余量检测失败（镜头前），本次跳过磁盘保护", logf)
-        if 0 <= fg < min_free:
-            log(f"【磁盘保护】镜头 {sid} 前剩余 {fg:.1f}GB < {min_free:.0f}GB，停止整批", logf)
-            return 2
-        ref_names = ensure_refs(config, shot, logf, allow_missing=args.dry_run)
-        prev_video = prev_path if (args.chain and prev_path and Path(prev_path).is_file()) else None
-        nonce = datetime.now().strftime("%H%M%S_%f") if args.overwrite else ""
-        prompt, seed, length = build_prompt(config, shot, ref_names,
-                                            prev_video=prev_video,
-                                            context_len=args.chain_context,
-                                            logf=logf,
-                                            nonce=nonce)
-        if prev_video:
-            log(f"  接力：从 {Path(prev_video).name} 取尾帧 {args.chain_context} 帧", logf)
-        log(f"镜头 {sid}: seed={seed} frames={length} refs={','.join(ref_names)}", logf)
-        if (gen.get("sla") or {}).get("enabled"):
-            log(f"  SLA 稀疏注意力：sparsity={gen['sla'].get('sparsity_ratio', 0.85)} "
-                f"block={gen['sla'].get('block_size', '64')} dense_last={gen['sla'].get('dense_last_steps', 0)}", logf)
-        if gen.get("rdna3fa"):
-            log("  RDNA3 Flash Attention 已启用（gfx1100 Triton FA2）", logf)
-        max_frames_warn = int((config.get("hardware") or {}).get("max_frames_warn", 180))
-        if length > max_frames_warn:
-            log(f"警告：{sid} 长度 {length} 帧（{length / float(config['generation']['fps']):.1f} 秒），"
-                f"超过当前档位告警阈值 {max_frames_warn} 帧，低显存档超时/OOM 风险高，建议单镜 ≤6 秒", logf)
+            fg = free_gb(dst_dir)
+            if fg < 0:
+                log("警告：磁盘余量检测失败（镜头前），本次跳过磁盘保护", logf)
+            if 0 <= fg < min_free:
+                log(f"【磁盘保护】镜头 {sid} 前剩余 {fg:.1f}GB < {min_free:.0f}GB，停止整批", logf)
+                return 2
+            ref_names = ensure_refs(config, shot, logf, allow_missing=args.dry_run)
+            prev_video = prev_path if (args.chain and prev_path and Path(prev_path).is_file()) else None
+            nonce = datetime.now().strftime("%H%M%S_%f") if args.overwrite else ""
+            prompt, seed, length = build_prompt(config, shot, ref_names,
+                                                prev_video=prev_video,
+                                                context_len=args.chain_context,
+                                                logf=logf,
+                                                nonce=nonce)
+            if prev_video:
+                log(f"  接力：从 {Path(prev_video).name} 取尾帧 {args.chain_context} 帧", logf)
+            log(f"镜头 {sid}: seed={seed} frames={length} refs={','.join(ref_names)}", logf)
+            if (gen.get("sla") or {}).get("enabled"):
+                log(f"  SLA 稀疏注意力：sparsity={gen['sla'].get('sparsity_ratio', 0.85)} "
+                    f"block={gen['sla'].get('block_size', '64')} dense_last={gen['sla'].get('dense_last_steps', 0)}", logf)
+            if gen.get("rdna3fa"):
+                log("  RDNA3 Flash Attention 已启用（gfx1100 Triton FA2）", logf)
+            max_frames_warn = int((config.get("hardware") or {}).get("max_frames_warn", 180))
+            if length > max_frames_warn:
+                log(f"警告：{sid} 长度 {length} 帧（{length / float(config['generation']['fps']):.1f} 秒），"
+                    f"超过当前档位告警阈值 {max_frames_warn} 帧，低显存档超时/OOM 风险高，建议单镜 ≤6 秒", logf)
 
-        if args.dry_run:
-            print(json.dumps(prompt, ensure_ascii=False, indent=2))
-            continue
+            if args.dry_run:
+                print(json.dumps(prompt, ensure_ascii=False, indent=2))
+                continue
 
-        rc = wait_cool(config, logf)
-        if rc:
-            if not args.keep_loaded:
-                free_comfy_memory(config["comfy_url"])
-                log("已请求 ComfyUI 释放模型/内存", logf)
-            log("批处理因 GPU 过热超时停止，请人工降温后用 --start 续跑", logf)
-            return 2
-        last_err = None
-        for attempt in range(1, 3):
-            try:
-                t0 = time.time()
-                pid = submit(config, prompt, logf)
-                log(f"已排队 {pid}（第 {attempt} 次）", logf)
-                e = wait_done(config, pid, logf)
-                out = collect_output(config, shot, logf, nonce=nonce)
-                fg = free_gb(dst_dir)
-                if fg < 0:
-                    log("警告：磁盘余量检测失败（重试后），本次跳过磁盘保护", logf)
-                if 0 <= fg < min_free:
-                    log(f"【磁盘保护】镜头 {sid} 完成后剩余 {fg:.1f}GB < {min_free:.0f}GB，"
-                        f"停止整批（已保留已完成镜头）", logf)
-                    return 2
-                prev_path = out
-                log(f"完成 {sid} -> {out}（{time.time()-t0:.0f}s）", logf)
-                last_err = None
-                break
-            except Exception as ex:
-                last_err = ex
-                log(f"镜头 {sid} 第 {attempt} 次失败: {ex}", logf)
-                time.sleep(20)
-        if last_err is not None:
-            log(f"镜头 {sid} 最终失败，停止批处理。修好后可加 --start {sid} 继续", logf)
-            if not args.keep_loaded:
-                free_comfy_memory(config["comfy_url"])
-                log("已请求 ComfyUI 释放模型/内存", logf)
-            return 2
+            rc = wait_cool(config, logf)
+            if rc:
+                if not args.keep_loaded:
+                    free_comfy_memory(config["comfy_url"])
+                    log("已请求 ComfyUI 释放模型/内存", logf)
+                log("批处理因 GPU 过热超时停止，请人工降温后用 --start 续跑", logf)
+                return 2
+            last_err = None
+            for attempt in range(1, 3):
+                try:
+                    t0 = time.time()
+                    pid = submit(config, prompt, logf)
+                    log(f"已排队 {pid}（第 {attempt} 次）", logf)
+                    e = wait_done(config, pid, logf)
+                    out = collect_output(config, shot, logf, nonce=nonce)
+                    fg = free_gb(dst_dir)
+                    if fg < 0:
+                        log("警告：磁盘余量检测失败（重试后），本次跳过磁盘保护", logf)
+                    if 0 <= fg < min_free:
+                        log(f"【磁盘保护】镜头 {sid} 完成后剩余 {fg:.1f}GB < {min_free:.0f}GB，"
+                            f"停止整批（已保留已完成镜头）", logf)
+                        return 2
+                    prev_path = out
+                    log(f"完成 {sid} -> {out}（{time.time()-t0:.0f}s）", logf)
+                    last_err = None
+                    break
+                except Exception as ex:
+                    last_err = ex
+                    log(f"镜头 {sid} 第 {attempt} 次失败: {ex}", logf)
+                    time.sleep(20)
+            if last_err is not None:
+                log(f"镜头 {sid} 最终失败，停止批处理。修好后可加 --start {sid} 继续", logf)
+                if not args.keep_loaded:
+                    free_comfy_memory(config["comfy_url"])
+                    log("已请求 ComfyUI 释放模型/内存", logf)
+                return 2
 
-    if not args.dry_run and not args.keep_loaded:
-        ok = free_comfy_memory(config["comfy_url"])
-        log("已请求 ComfyUI 释放模型/内存" if ok else "释放内存请求失败（不影响已出镜头）", logf)
-    log("批处理结束", logf)
-    return 0
+        if not args.dry_run and not args.keep_loaded:
+            ok = free_comfy_memory(config["comfy_url"])
+            log("已请求 ComfyUI 释放模型/内存" if ok else "释放内存请求失败（不影响已出镜头）", logf)
+        log("批处理结束", logf)
+        return 0
+    finally:
+        # 批次结束（含异常/提前 return）清理 input 下陈旧 novel_ref_*，避免无限堆积
+        comfy_root = config.get("comfy_root")
+        if comfy_root:
+            cleanup_refs(Path(comfy_root) / "input", _USED_REFS, logf)
 
 
 if __name__ == "__main__":
