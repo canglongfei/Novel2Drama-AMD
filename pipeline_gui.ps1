@@ -40,11 +40,11 @@ $script:Timer.Interval = 800
 
 $Form = New-Object System.Windows.Forms.Form
 $Form.Text = '小说转短剧流水线 V2'
-$Form.Size = New-Object System.Drawing.Size(1100, 1100)
+$Form.Size = New-Object System.Drawing.Size(1100, 1130)
 $Form.MinimumSize = New-Object System.Drawing.Size(1000, 860)
 $Form.StartPosition = 'CenterScreen'
 $Form.AutoScroll = $true
-$Form.AutoScrollMinSize = New-Object System.Drawing.Size(1100, 1100)
+$Form.AutoScrollMinSize = New-Object System.Drawing.Size(1100, 1130)
 $Form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $Form.BackColor = [System.Drawing.Color]::FromArgb(243, 245, 250)
 
@@ -342,7 +342,7 @@ $Tip.SetToolTip($LblTemps, '温控状态：CPU/GPU 温度、是否暂停降温�
 $G2 = New-Object System.Windows.Forms.GroupBox
 $G2.Text = '③ 批量生成视频（读取 shots.json，一个镜头一个镜头排队）'
 $G2.Location = New-Object System.Drawing.Point(20, 476)
-$G2.Size = New-Object System.Drawing.Size(1060, 200)
+$G2.Size = New-Object System.Drawing.Size(1060, 230)
 $G2.BackColor = [System.Drawing.Color]::White
 $G2.ForeColor = [System.Drawing.Color]::FromArgb(31, 41, 55)
 $Form.Controls.Add($G2)
@@ -522,11 +522,62 @@ function Update-ProfileChecks {
 $CmbProfile.add_SelectedIndexChanged({ Update-ProfileChecks })
 Update-ProfileChecks
 
+$ChkKeepLoaded = New-Object System.Windows.Forms.CheckBox
+$ChkKeepLoaded.Text = '保留模型'
+$ChkKeepLoaded.Location = New-Object System.Drawing.Point(15, 188)
+$ChkKeepLoaded.Size = New-Object System.Drawing.Size(150, 24)
+$G2.Controls.Add($ChkKeepLoaded)
+$Tip.SetToolTip($ChkKeepLoaded, '保留模型：勾选后传 --keep-loaded，批次间不释放已加载的模型，省去重复加载。')
+
+$ChkNoFaceGuard = New-Object System.Windows.Forms.CheckBox
+$ChkNoFaceGuard.Text = '关人脸保护'
+$ChkNoFaceGuard.Location = New-Object System.Drawing.Point(170, 188)
+$ChkNoFaceGuard.Size = New-Object System.Drawing.Size(170, 24)
+$G2.Controls.Add($ChkNoFaceGuard)
+$Tip.SetToolTip($ChkNoFaceGuard, '关人脸保护：勾选后传 --no-face-guard，关闭自动把宽景别改写为中近景的兜底保护。')
+
+$ChkAllowBig = New-Object System.Windows.Forms.CheckBox
+$ChkAllowBig.Text = '允许大批次'
+$ChkAllowBig.Location = New-Object System.Drawing.Point(345, 188)
+$ChkAllowBig.Size = New-Object System.Drawing.Size(150, 24)
+$G2.Controls.Add($ChkAllowBig)
+$Tip.SetToolTip($ChkAllowBig, '允许大批次：勾选后传 --allow-big-batch，跳过批次保护，可整片一次排队（低显存慎用）。')
+
+$LblChainCtx = New-Object System.Windows.Forms.Label
+$LblChainCtx.Text = '接力帧'
+$LblChainCtx.Location = New-Object System.Drawing.Point(505, 190)
+$LblChainCtx.Size = New-Object System.Drawing.Size(60, 22)
+$G2.Controls.Add($LblChainCtx)
+$Tip.SetToolTip($LblChainCtx, '接力帧数：跨镜接力传给下一镜的上下文帧数，对应 --chain-context。')
+
+$NudChainCtx = New-Object System.Windows.Forms.NumericUpDown
+$NudChainCtx.Location = New-Object System.Drawing.Point(570, 187)
+$NudChainCtx.Size = New-Object System.Drawing.Size(60, 25)
+$NudChainCtx.Minimum = 5
+$NudChainCtx.Maximum = 56
+$NudChainCtx.Value = 22
+$G2.Controls.Add($NudChainCtx)
+$Tip.SetToolTip($NudChainCtx, '接力帧数（默认 22）：空或非法时回退 22；对应 run_batch.py --chain-context。')
+
+$LblSla = New-Object System.Windows.Forms.Label
+$LblSla.Text = 'SLA'
+$LblSla.Location = New-Object System.Drawing.Point(640, 190)
+$LblSla.Size = New-Object System.Drawing.Size(40, 22)
+$G2.Controls.Add($LblSla)
+$Tip.SetToolTip($LblSla, 'SLA 系数：可留空，留空或非法时用默认 0.85；对应 run_batch.py --sla。')
+
+$TxtSla = New-Object System.Windows.Forms.TextBox
+$TxtSla.Location = New-Object System.Drawing.Point(685, 187)
+$TxtSla.Size = New-Object System.Drawing.Size(55, 25)
+$TxtSla.Text = '0.85'
+$G2.Controls.Add($TxtSla)
+$Tip.SetToolTip($TxtSla, 'SLA 系数（默认 0.85）：勾选 SLA 时生效，留空或非法时回退 0.85。')
+
 
 # ---------------- assemble ----------------
 $G3 = New-Object System.Windows.Forms.GroupBox
 $G3.Text = '④ 拼接 + 字幕 + 自动配音'
-$G3.Location = New-Object System.Drawing.Point(20, 686)
+$G3.Location = New-Object System.Drawing.Point(20, 716)
 $G3.Size = New-Object System.Drawing.Size(1060, 170)
 $G3.BackColor = [System.Drawing.Color]::White
 $G3.ForeColor = [System.Drawing.Color]::FromArgb(31, 41, 55)
@@ -672,7 +723,7 @@ $Tip.SetToolTip($BtnFaceCheck, '用 check_faces.py 检查已生成镜头的人�
 
 # ---------------- 运行日志（只读多行，长行不换行） ----------------
 $LogBox = New-Object System.Windows.Forms.TextBox
-$LogBox.Location = New-Object System.Drawing.Point(20, 868)
+$LogBox.Location = New-Object System.Drawing.Point(20, 898)
 $LogBox.Size = New-Object System.Drawing.Size(1060, 150)
 $LogBox.Multiline = $true
 $LogBox.ScrollBars = 'Vertical'
@@ -689,7 +740,7 @@ $LogBox.Add_MouseDoubleClick({ if ($LogBox.Text) { Set-Clipboard $LogBox.Text; A
 # 底部独立状态行：与上方日志区同宽，文字垂直居中，左右留白与整体一致
 $Status = New-Object System.Windows.Forms.Label
 $Status.Text = '就绪'
-$Status.Location = New-Object System.Drawing.Point(20, 1030)
+$Status.Location = New-Object System.Drawing.Point(20, 1060)
 $Status.Size = New-Object System.Drawing.Size(1060, 24)
 $Status.TextAlign = 'MiddleLeft'
 $Status.ForeColor = [System.Drawing.Color]::DimGray
@@ -1526,9 +1577,16 @@ $BtnBatch.Add_Click({
     $LblProg.Text = "已生成 0 / $($script:BatchTotal)"
     $a = @('run_batch.py', '--shots', $shots) + (Get-QualityArgs)
     if ($ChkOverwrite.Checked) { $a += '--overwrite' }
-if ($ChkChain.Checked) { $a += @('--chain', '--chain-context', '22') }
+$chainCtx = 22
+try { $cv = [int]$NudChainCtx.Value; if ($cv -ge 5 -and $cv -le 56) { $chainCtx = $cv } } catch { }
+if ($ChkChain.Checked) { $a += @('--chain', '--chain-context', [string]$chainCtx) }
     if ($CmbProfile.SelectedItem) { $a += @('--profile', [string]$CmbProfile.SelectedItem) }
-    if ($ChkSla.Checked) { $a += @('--sla', '0.85') }
+    if ($ChkKeepLoaded.Checked) { $a += '--keep-loaded' }
+    if ($ChkNoFaceGuard.Checked) { $a += '--no-face-guard' }
+    if ($ChkAllowBig.Checked) { $a += '--allow-big-batch' }
+    $slaVal = '0.85'
+    try { $sv = ([string]$TxtSla.Text).Trim(); if ($sv -ne '') { $parsed = [double]$sv; if ($parsed -gt 0) { $slaVal = $sv } } } catch { }
+    if ($ChkSla.Checked) { $a += @('--sla', $slaVal) }
     if ($ChkFa.Checked) { $a += @('--rdna3fa') }
     if ($script:BatchTotal -gt 0) {
         $cap = $script:MaxBatch5s

@@ -2,7 +2,7 @@
   "project": "Novel2Drama Pipeline",
   "version": "2.0.2",
   "algorithm": "sha256",
-  "generated_at": "2026-12-22T06:01:57Z",
+  "generated_at": "2026-12-22T06:15:03Z",
   "files": [
     {
       "path": "run_batch.py",
@@ -31,8 +31,8 @@
     },
     {
       "path": "pipeline_gui.ps1",
-      "sha256": "612efa312dc4a9c06e53107406070586457845472312f7c1488e1009df3f584a",
-      "size": 85680
+      "sha256": "d3ca46693f56633f73bd452a65f9a006ee654a70c929b46c4205a955854e5dc7",
+      "size": 88804
     }
   ]
 }
