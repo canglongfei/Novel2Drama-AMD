@@ -50,6 +50,62 @@ def log(msg, logfile=None):
             f.write(line + "\n")
 
 
+class JsonlLog:
+    """可选的 JSONL 结构化日志（纯标准库，追加写）。
+
+    每行一个 JSON 对象：{"ts": ISO8601, "event": ..., ...}，UTF-8 编码。
+    仅在构造时给了 path 才启用；任何 IO 错误只向 stderr 告警一次，
+    绝不影响主流程，也绝不改变现有 log() 的输出。
+    """
+
+    def __init__(self, path=""):
+        self.path = str(path) if path else ""
+        self.enabled = bool(self.path)
+        self._fh = None
+        self._warned = False
+
+    def _warn_once(self, msg):
+        if not self._warned:
+            self._warned = True
+            print(f"警告：{msg}", file=sys.stderr, flush=True)
+
+    def _open(self):
+        if self._fh is not None:
+            return
+        try:
+            p = Path(self.path)
+            if str(p.parent) not in ("", "."):
+                p.parent.mkdir(parents=True, exist_ok=True)
+            self._fh = p.open("a", encoding="utf-8")
+        except OSError as exc:
+            self._warn_once(f"JSONL 日志无法写入 {self.path}：{exc}")
+            self._fh = None
+
+    def emit(self, event, **fields):
+        """追加一条事件；未启用或 IO 失败时静默返回（IO 失败只告警一次）。"""
+        if not self.enabled:
+            return
+        self._open()
+        if self._fh is None:
+            return
+        payload = {"ts": datetime.now().astimezone().isoformat(), "event": event}
+        payload.update(fields)
+        try:
+            self._fh.write(json.dumps(payload, ensure_ascii=False, default=str) + "\n")
+            self._fh.flush()
+        except OSError as exc:
+            self._warn_once(f"JSONL 日志写入失败 {self.path}：{exc}")
+            self.close()
+
+    def close(self):
+        if self._fh is not None:
+            try:
+                self._fh.close()
+            except OSError:
+                pass
+            self._fh = None
+
+
 def http_json(url, data=None, timeout=30):
     body = None
     headers = {"Content-Type": "application/json"}
@@ -697,10 +753,27 @@ def main():
                     help="解除批次保护：默认 5s 镜头最多 2 镜、其他最多 5 镜，避免一次跑完整片")
     ap.add_argument("--keep-loaded", action="store_true",
                     help="批次结束后不调用 /free 卸载模型（默认会释放内存，给系统留空间）")
+    ap.add_argument("--log-json", default="",
+                    help="可选：把结构化事件以 JSONL 写入指定路径（UTF-8，逐行追加；默认关闭）")
     ap.add_argument("--no-face-guard", action="store_true",
                     help="关闭人脸保护（不把远景改写成中近景、不补对焦提示）")
     args = ap.parse_args()
 
+    jlog = JsonlLog(args.log_json)
+    t_batch = time.time()
+    stats = {"project": "", "done": 0, "failed": 0}
+    rc = 2
+    try:
+        rc = _run_batch(args, jlog, stats, t_batch)
+        return rc
+    finally:
+        jlog.emit("batch_end", project=stats["project"], done=stats["done"],
+                  failed=stats["failed"],
+                  elapsed_sec=round(time.time() - t_batch, 3), exit_code=rc)
+        jlog.close()
+
+
+def _run_batch(args, jlog, stats, t_batch):
     cfg_path = Path(args.config)
     if not cfg_path.is_absolute():
         cfg_path = HERE / cfg_path
@@ -760,6 +833,10 @@ def main():
     if args.identity_seed:
         for s in shots:
             s["seed"] = int(args.identity_seed)
+    # 结构化日志：批次开始（IO 失败只告警一次，不影响主流程）
+    stats["project"] = project
+    jlog.emit("batch_start", project=project, total=len(shots), start=args.start,
+              end=args.end, profile=prof_name, wall_time=round(time.time() - t_batch, 3))
     # 批次保护：用户明确要求“只跑 3~5 镜；5s 镜头只跑 2 镜”，禁止再一把梭整片。
     if not args.dry_run and not args.allow_big_batch:
         durs = [float(s.get("duration", 5)) for s in shots]
@@ -864,6 +941,8 @@ def main():
                 print(json.dumps(prompt, ensure_ascii=False, indent=2))
                 continue
 
+            jlog.emit("shot_start", shot=sid, seed=seed, frames=length,
+                      refs=list(ref_names))
             rc = wait_cool(config, logf)
             if rc:
                 if not args.keep_loaded:
@@ -887,14 +966,25 @@ def main():
                             f"停止整批（已保留已完成镜头）", logf)
                         return 2
                     prev_path = out
+                    try:
+                        size_bytes = out.stat().st_size
+                    except OSError:
+                        size_bytes = 0
+                    jlog.emit("shot_done", shot=sid, duration_sec=round(time.time() - t0, 3),
+                              output=str(out), size_bytes=size_bytes,
+                              wall_time=round(time.time() - t_batch, 3))
+                    stats["done"] += 1
                     log(f"完成 {sid} -> {out}（{time.time()-t0:.0f}s）", logf)
                     last_err = None
                     break
                 except Exception as ex:
                     last_err = ex
+                    jlog.emit("shot_fail", shot=sid, attempt=attempt, error=str(ex),
+                              wall_time=round(time.time() - t_batch, 3))
                     log(f"镜头 {sid} 第 {attempt} 次失败: {ex}", logf)
                     time.sleep(20)
             if last_err is not None:
+                stats["failed"] += 1
                 log(f"镜头 {sid} 最终失败，停止批处理。修好后可加 --start {sid} 继续", logf)
                 if not args.keep_loaded:
                     free_comfy_memory(config["comfy_url"])
