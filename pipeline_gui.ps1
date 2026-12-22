@@ -902,6 +902,23 @@ function Update-Temps {
     }
 }
 
+# 纯函数：解析日志中的“完成 <id>（<N>s）”行，统计平均单镜耗时与预计剩余（不统计失败行）
+function Get-ProgressEta([string[]]$lines, [int]$total) {
+    $done = 0
+    $sumSec = 0.0
+    foreach ($ln in $lines) {
+        if ($ln -match '完成\s+[0-9]+.*?（\s*([0-9]+(?:\.[0-9]+)?)\s*s）') {
+            $done++
+            try { $sumSec += [double]$Matches[1] } catch { }
+        }
+    }
+    if ($done -le 0) { return @{ Done = 0; AvgSec = 0; EtaSec = 0 } }
+    $avg = $sumSec / $done
+    $eta = 0
+    if ($total -gt $done) { $eta = [int][Math]::Round(($total - $done) * $avg) }
+    return @{ Done = $done; AvgSec = $avg; EtaSec = $eta }
+}
+
 $script:Timer.Add_Tick({
     Update-Temps
     if ($script:Proc) {
@@ -913,7 +930,19 @@ $script:Timer.Add_Tick({
             if ($n -gt $script:BatchTotal) { $n = $script:BatchTotal }
             $PrgBar.Maximum = $script:BatchTotal
             $PrgBar.Value = $n
-            $LblProg.Text = "已生成 $n / $($script:BatchTotal)"
+            # ETA：读本次运行日志，统计“完成 <id>（<N>s）”的平均单镜与预计剩余（失败行不计）
+            $etaLines = @()
+            if ($script:OutFile -and (Test-Path $script:OutFile)) {
+                try { $etaLines = @(Get-Content $script:OutFile -Encoding UTF8 -ErrorAction SilentlyContinue) } catch { $etaLines = @() }
+            }
+            $eta = Get-ProgressEta $etaLines $script:BatchTotal
+            if ($eta.Done -gt 0) {
+                $avgTxt = '{0:0.#}' -f $eta.AvgSec
+                $etaTxt = '{0:0}' -f $eta.EtaSec
+                $LblProg.Text = "进度：$($eta.Done)/$($script:BatchTotal) · 平均 $($avgTxt)s · 预计剩余 $($etaTxt)s"
+            } else {
+                $LblProg.Text = "已生成 $n / $($script:BatchTotal)"
+            }
         }
         if ($script:Proc.HasExited) {
             Start-Sleep -Milliseconds 250
